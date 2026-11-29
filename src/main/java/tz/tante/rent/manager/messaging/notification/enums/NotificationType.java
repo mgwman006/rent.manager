@@ -6,5 +6,6 @@ public enum NotificationType
 
 
   SMS,
-  EMAIL
+  EMAIL,
+  OTP
 }
