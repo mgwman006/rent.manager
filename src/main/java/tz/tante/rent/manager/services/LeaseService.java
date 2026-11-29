@@ -27,7 +27,6 @@ import tz.tante.rent.manager.models.dtos.responses.TenantDetailsDTO;
 import tz.tante.rent.manager.models.dtos.responses.LeaseInvitationDetailsDTO;
 import tz.tante.rent.manager.models.entities.*;
 import tz.tante.rent.manager.repositories.*;
-import tz.tante.rent.manager.utilities.Utils;
 
 import static tz.tante.rent.manager.utilities.Constant.NOT_FOUND;
 
@@ -37,7 +36,6 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
-import org.springframework.cache.annotation.Cacheable;
 
 
 @Service
@@ -59,6 +57,7 @@ public class LeaseService
   private final UnitStatusSyncRepository unitStatusSyncRepository;
   private final PropertyManagerClient propertyManagerClient;
   private final NotificationService notificationService;
+  private final LeaseInvitationService leaseInvitationService;
 
   @Scheduled( cron = "0 0 0 * * *", zone = "Africa/Dar_es_Salaam" )
   @Transactional
@@ -173,13 +172,12 @@ public class LeaseService
 
     rentalProfile.addLease(lease);
 
-    LeaseInvitation leaseInvitation = createLeaseInvitation(
+    LeaseInvitation leaseInvitation = leaseInvitationService.createLeaseInvitation(
       leaseCreateDTO.tenantFirstName(),
       leaseCreateDTO.tenantLastName(),
-      leaseCreateDTO.tenantPhoneNumber()
+      leaseCreateDTO.tenantPhoneNumber(),
+      lease
     );
-
-    lease.addInvitation(leaseInvitation);
 
     Lease savedLease = leaseRepository.save(lease);
     enqueueLeaseInvitationNotification(leaseInvitation);
@@ -208,14 +206,12 @@ public class LeaseService
     lease.setReferenceNumber(String.format("LS-YR%d-%06d", currentYear, nextSequence));
     lease.replacePaymentBlocks(RentCalculator.generatePaymentBlocksForLease(lease));
 
-    LeaseInvitation leaseInvitation = createLeaseInvitation(
+    LeaseInvitation leaseInvitation = leaseInvitationService.createLeaseInvitation(
       leaseCreateDTO.landlordFirstName(),
       leaseCreateDTO.landlordLastName(),
-      leaseCreateDTO.landlordPhoneNumber()
+      leaseCreateDTO.landlordPhoneNumber(),
+      lease
     );
-
-    lease.addInvitation(leaseInvitation);
-
 
     Lease savedLease = leaseRepository.save(lease);
     enqueueLeaseInvitationNotification(leaseInvitation);
@@ -429,20 +425,6 @@ public class LeaseService
     Rent rent = getRent(leaseCreateDTO.rent());
     lease.setRent(rent);
     return lease;
-  }
-
-  private LeaseInvitation createLeaseInvitation(String firstName, String lastName, String phoneNumber)
-  {
-    LeaseInvitation leaseInvitation = new LeaseInvitation();
-    leaseInvitation.setFirstName(firstName);
-    leaseInvitation.setLastName(lastName);
-    leaseInvitation.setPhoneNumber(Utils.normalizePhone(phoneNumber));
-    leaseInvitation.setMessage("You have a lease invitation. Please review and accept it.");
-    leaseInvitation.setCreatedAt(LocalDateTime.now(ZoneId.of("UTC")));
-    leaseInvitation.setExpiresAt(LocalDateTime.now(ZoneId.of("UTC")).plusDays(7)); // Set expiration date for the invitation
-    leaseInvitation.setSentAt(LocalDateTime.now(ZoneId.of("UTC")));
-    leaseInvitation.setStatus(LeaseInvitationStatus.SENT);
-    return leaseInvitation;
   }
 
   private void enqueueLeaseInvitationNotification(LeaseInvitation leaseInvitation)

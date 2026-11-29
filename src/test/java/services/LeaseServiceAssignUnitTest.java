@@ -18,6 +18,7 @@ import tz.tante.rent.manager.repositories.TenantRepository;
 import tz.tante.rent.manager.repositories.UnitStatusSyncRepository;
 import tz.tante.rent.manager.engines.rent.RentCalculator;
 import tz.tante.rent.manager.services.LeaseService;
+import tz.tante.rent.manager.services.LeaseInvitationService;
 import tz.tante.rent.manager.exceptions.TanteException;
 import tz.tante.rent.manager.messaging.notification.NotificationService;
 
@@ -41,6 +42,7 @@ class LeaseServiceAssignUnitTest
   @Mock private UnitStatusSyncRepository unitStatusSyncRepository;
   @Mock private PropertyManagerClient propertyManagerClient;
   @Mock private NotificationService notificationService;
+  @Mock private LeaseInvitationService leaseInvitationService;
 
   private LeaseService leaseService;
 
@@ -56,7 +58,8 @@ class LeaseServiceAssignUnitTest
       rentCalculator,
       unitStatusSyncRepository,
       propertyManagerClient,
-      notificationService
+      notificationService,
+      leaseInvitationService
     );
   }
 

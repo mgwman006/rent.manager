@@ -80,10 +80,10 @@ app:
     exposed-headers: "Authorization"
     allow-credentials: true
   tenant:
-    base-url: ${TENANT_APP_BASE_URL:https://tenant.tante.tz}
+    base-url: ${TENANT_APP_BASE_URL:http://localhost:4176}
     invitation-path: ${TENANT_INVITATION_PATH:/invitations}
   landlord:
-    base-url: ${LANDLORD_APP_BASE_URL:https://landlord.tante.tz}
+    base-url: ${LANDLORD_APP_BASE_URL:http://localhost:4175}
     invitation-path: ${LANDLORD_INVITATION_PATH:/rental-profile/invitations}
 
 rent:

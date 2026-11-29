@@ -1,10 +1,12 @@
 package tz.tante.rent.manager.services;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.Setter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tz.tante.rent.manager.enums.LeaseInitiator;
 import tz.tante.rent.manager.enums.LeaseStatus;
 import tz.tante.rent.manager.enums.LeaseInvitationStatus;
 import tz.tante.rent.manager.exceptions.ResourceExistException;
@@ -34,7 +36,7 @@ import java.util.UUID;
 
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Setter
 public class LeaseInvitationService
 {
@@ -44,6 +46,58 @@ public class LeaseInvitationService
   private final RentalProfileRepository rentalProfileRepository;
   private final LeaseInvitationStatusUpdateService leaseInvitationStatusUpdateService;
   private final NotificationService notificationService;
+
+  @Value("${app.tenant.base-url}")
+  private String tenantAppBaseUrl;
+
+  @Value("${app.landlord.base-url}")
+  private String landlordAppBaseUrl;
+
+  @Value("${app.tenant.invitation-path}")
+  private String tenantInvitationPath;
+
+  @Value("${app.landlord.invitation-path}")
+  private String landlordInvitationPath;
+
+  public LeaseInvitation createLeaseInvitation(String firstName, String lastName, String phoneNumber, Lease lease)
+  {
+    LocalDateTime now = LocalDateTime.now(ZoneId.of("UTC"));
+    LeaseInvitation leaseInvitation = new LeaseInvitation();
+    leaseInvitation.setFirstName(firstName);
+    leaseInvitation.setLastName(lastName);
+    leaseInvitation.setPhoneNumber(Utils.normalizePhone(phoneNumber));
+    leaseInvitation.setCreatedAt(now);
+    leaseInvitation.setExpiresAt(now.plusDays(7));
+    leaseInvitation.setSentAt(now);
+    leaseInvitation.setStatus(LeaseInvitationStatus.SENT);
+    leaseInvitation.setMessage(buildInvitationMessage(leaseInvitation, lease));
+
+    lease.addInvitation(leaseInvitation);
+
+    return leaseInvitation;
+  }
+
+  public String buildInvitationMessage(LeaseInvitation invitation, Lease lease)
+  {
+    boolean isTenantInvited = lease.getInitiatedBy() == LeaseInitiator.LANDLORD;
+    String reviewUrl = isTenantInvited
+      ? buildInvitationUrl(invitation, tenantAppBaseUrl, tenantInvitationPath)
+      : buildInvitationUrl(invitation, landlordAppBaseUrl, landlordInvitationPath);
+
+    return String.format(
+      "Hi %s %s, you have a lease invitation for %s review. View it here: %s",
+      invitation.getFirstName(),
+      invitation.getLastName(),
+      isTenantInvited ? "tenant" : "landlord",
+      reviewUrl
+    );
+  }
+
+  private String buildInvitationUrl(LeaseInvitation invitation, String baseUrl, String invitationPath)
+  {
+    String normalizedBaseUrl = baseUrl + invitationPath;
+    return normalizedBaseUrl + "/" + invitation.getToken();
+  }
 
   public LeaseInvitationDetailsDTO createInvitation(LeaseInvitationCreateDTO request)
   {
@@ -55,15 +109,12 @@ public class LeaseInvitationService
       throw new ResourceExistException("Cannot create invitation for a lease that is not in a pending state or already has a tenant assigned.");
     }
 
-    LeaseInvitation leaseInvitation = new LeaseInvitation();
-    leaseInvitation.setFirstName(request.firstName());
-    leaseInvitation.setLastName(request.lastName());
-    leaseInvitation.setPhoneNumber(Utils.normalizePhone(request.phoneNumber()));
-    leaseInvitation.setMessage("You have a lease invitation. Please review and accept it.");
-    leaseInvitation.setCreatedAt(LocalDateTime.now(ZoneId.of("UTC")));
-    leaseInvitation.setExpiresAt(LocalDateTime.now(ZoneId.of("UTC")).plusDays(7)); // Set expiration date for the invitation
-    leaseInvitation.setStatus(LeaseInvitationStatus.SENT);
-    lease.addInvitation(leaseInvitation);
+    LeaseInvitation leaseInvitation = createLeaseInvitation(
+      request.firstName(),
+      request.lastName(),
+      request.phoneNumber(),
+      lease
+    );
 
     leaseInvitation = leaseInvitationRepository.save(leaseInvitation);
     NotificationDTO notificationDTO = new NotificationDTO(
