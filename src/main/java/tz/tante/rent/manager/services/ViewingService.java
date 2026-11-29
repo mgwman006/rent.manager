@@ -64,7 +64,7 @@ public class ViewingService
     NotificationService notificationService,
     ViewingRefundNotifier viewingRefundNotifier,
     PaymentServiceClient paymentServiceClient,
-    @Value("${rent-manager.public-base-url:http://localhost:8083}") String publicBaseUrl
+    @Value("${rent.manager.api.base.url:http://localhost:8083}") String publicBaseUrl
   ) {
     this.viewingBookingRepository = viewingBookingRepository;
     this.viewingOutcomeRepository = viewingOutcomeRepository;
@@ -390,7 +390,7 @@ public class ViewingService
           "TZS",
           TanteService.VIEWING_BOOKING,
           booking.getReference(),
-          generateCallbackUrl(booking.getReference())
+          generateCallbackUrl()
         )
       );
       intent = unwrapResponse(response, "Unable to create payment intent.");
@@ -402,9 +402,9 @@ public class ViewingService
     return intent;
   }
 
-  private String generateCallbackUrl(String bookingReference)
+  private String generateCallbackUrl()
   {
-    return publicBaseUrl +"/rent-manager"+ "/v1/viewings/payment/callback?reference=" + bookingReference;
+    return publicBaseUrl +"/rent-manager"+ "/v1/viewings/payment/callback";
   }
 
 
