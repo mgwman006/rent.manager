@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS notifications
   updated_at            DATETIME(6)                                  DEFAULT NULL,
   title                 VARCHAR(255)                                NOT NULL,
   message               TEXT                                         NOT NULL,
-  type                  ENUM ('INVALID', 'SMS', 'EMAIL')             NOT NULL,
+  type                  VARCHAR(20)                                  NOT NULL,
   recipient_phone_number VARCHAR(255)                                 DEFAULT NULL,
   recipient_email       VARCHAR(255)                                 DEFAULT NULL,
   reference_type        VARCHAR(255)                                 DEFAULT NULL,
