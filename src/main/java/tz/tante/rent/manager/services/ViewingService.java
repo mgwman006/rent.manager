@@ -109,39 +109,17 @@ public class ViewingService
     booking.setStatus(ViewingBookingStatus.DRAFT);
     booking = viewingBookingRepository.save(booking);
 
-    NotificationDTO notificationDTO;
     if (request.serviceFee().compareTo(BigDecimal.ZERO) == 0)
     {
-      booking.setStatus(ViewingBookingStatus.PENDING);
       booking.setPaymentStatus(ViewingPaymentStatus.NOT_REQUIRED);
-
-      notificationDTO = createNewViewingBookingNotification(rentalProfile, booking);
     }
     else
     {
-      PaymentIntentDetailsDTO paymentIntentDetails = generatePaymentIntent(booking);
-      String paymentLink = paymentIntentDetails.paymentLink();
-      booking.setHoldExpiresAt(paymentIntentDetails.expiresAt());
-      booking.setPaymentStatus(ViewingPaymentStatus.AWAITING_PAYMENT);
-
-      booking.setPaymentUrl(paymentLink);
-      String msg = String.format(
-        "You have a new viewing booking. Click the link to complete payment before %s : %s",
-        paymentIntentDetails.expiresAt(),
-        paymentLink
-      );
-      notificationDTO = new NotificationDTO(
-        "New viewing booking",
-        msg,
-        NotificationType.SMS,
-        request.requesterPhoneNumber(),
-        null,
-        booking.getReference(),
-        "VIEWING_BOOKING"
-      );
+      booking.setPaymentStatus(ViewingPaymentStatus.AWAITING_AGENT_CONFIRMATION);
     }
 
     ViewingBooking savedBooking = viewingBookingRepository.save(booking);
+    NotificationDTO notificationDTO = createNewViewingBookingNotification(rentalProfile, savedBooking);
     notificationService.createPendingNotification(notificationDTO);
     return toBookingDetails(savedBooking);
   }
@@ -196,11 +174,6 @@ public class ViewingService
 
     booking.setPaymentUpdatedAt(LocalDateTime.now(ZoneId.of("UTC")));
     ViewingBooking savedBooking = viewingBookingRepository.save(booking);
-    if (request.paymentStatus() == ViewingPaymentStatus.PAID)
-    {
-      RentalProfile rentalProfile = savedBooking.getRentalProfile();
-      notificationService.createPendingNotification(createNewViewingBookingNotification(rentalProfile, savedBooking));
-    }
     return toBookingDetails(savedBooking);
   }
 
@@ -224,25 +197,24 @@ public class ViewingService
 
   private void applyPaymentSucceeded(ViewingBooking booking)
   {
-    if (booking.getStatus() != ViewingBookingStatus.DRAFT)
+    if (booking.getStatus() != ViewingBookingStatus.PENDING)
     {
-      throw new TanteException("Only draft viewing bookings can be settled.");
+      throw new TanteException("Only agent-confirmed viewing bookings awaiting payment can be settled.");
     }
 
     booking.setPaymentStatus(ViewingPaymentStatus.PAID);
-    booking.setStatus(ViewingBookingStatus.PENDING);
+    booking.setStatus(ViewingBookingStatus.CONFIRMED);
     booking.setHoldExpiresAt(null);
   }
 
   private void applyPaymentFailed(ViewingBooking booking)
   {
-    if (booking.getStatus() != ViewingBookingStatus.DRAFT)
+    if (booking.getStatus() != ViewingBookingStatus.PENDING)
     {
-      throw new TanteException("Only draft viewing bookings can be marked as failed.");
+      throw new TanteException("Only agent-confirmed viewing bookings awaiting payment can be marked as failed.");
     }
 
     booking.setPaymentStatus(ViewingPaymentStatus.FAILED);
-    booking.setStatus(ViewingBookingStatus.DRAFT);
   }
 
   @Transactional
@@ -290,13 +262,40 @@ public class ViewingService
   {
     ViewingBooking booking = findBooking(bookingId);
 
-    if (booking.getStatus() != ViewingBookingStatus.PENDING)
+    if (booking.getStatus() != ViewingBookingStatus.DRAFT)
     {
-      throw new TanteException("Only paid viewing bookings awaiting approval can be approved.");
+      throw new TanteException("Only viewing bookings awaiting agent confirmation can be approved.");
     }
 
-    booking.setStatus(ViewingBookingStatus.CONFIRMED);
-    return toBookingDetails(viewingBookingRepository.save(booking));
+    if (booking.getServiceFee().compareTo(BigDecimal.ZERO) == 0)
+    {
+      booking.setPaymentStatus(ViewingPaymentStatus.NOT_REQUIRED);
+      booking.setStatus(ViewingBookingStatus.CONFIRMED);
+      return toBookingDetails(viewingBookingRepository.save(booking));
+    }
+
+    PaymentIntentDetailsDTO paymentIntentDetails = generatePaymentIntent(booking);
+    booking.setPaymentStatus(ViewingPaymentStatus.AWAITING_PAYMENT);
+    booking.setStatus(ViewingBookingStatus.PENDING);
+    booking.setHoldExpiresAt(paymentIntentDetails.expiresAt());
+    booking.setPaymentUrl(paymentIntentDetails.paymentLink());
+
+    ViewingBooking savedBooking = viewingBookingRepository.save(booking);
+    String msg = String.format(
+      "Your viewing booking is confirmed by the agent. Click the link to complete payment before %s : %s",
+      paymentIntentDetails.expiresAt(),
+      paymentIntentDetails.paymentLink()
+    );
+    notificationService.createPendingNotification(new NotificationDTO(
+      "Viewing booking payment",
+      msg,
+      NotificationType.SMS,
+      savedBooking.getRequesterPhoneNumber(),
+      null,
+      savedBooking.getReference(),
+      "VIEWING_BOOKING"
+    ));
+    return toBookingDetails(savedBooking);
   }
 
   @Transactional
