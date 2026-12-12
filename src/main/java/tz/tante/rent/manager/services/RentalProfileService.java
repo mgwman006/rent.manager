@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 
 
+import tz.tante.rent.manager.enums.RentalProfileType;
 import tz.tante.rent.manager.exceptions.ResourceExistException;
 import tz.tante.rent.manager.exceptions.ResourceNotFoundException;
 import tz.tante.rent.manager.exceptions.TanteException;
@@ -85,7 +86,17 @@ public class RentalProfileService
 
   public List<RentalProfileDetailsDTO> getAllRentalProfilesByUserIdOrOrganizationId(Long userId, Long organizationId)
   {
-    List<RentalProfile> rentalProfiles = rentalProfileRepository.findByUserIdOrOrganizationId(userId, organizationId);
+    List<RentalProfile> rentalProfiles = rentalProfileRepository.findByUserIdOrOrganizationId(userId, organizationId)
+      .stream()
+      .filter(profile -> (
+          profile.getUserId() != null &&
+          profile.getUserId().equals(userId)
+      ) || (
+          profile.getOrganizationId() != null &&
+          profile.getOrganizationId().equals(organizationId) &&
+          profile.getType() != RentalProfileType.INDIVIDUAL
+      ))
+      .toList();
     return rentalProfiles.stream()
       .map(RentalProfileService::getRentalProfileDetailsDTO)
       .toList();
