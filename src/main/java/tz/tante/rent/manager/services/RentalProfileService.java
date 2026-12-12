@@ -14,7 +14,7 @@ import tz.tante.rent.manager.exceptions.ResourceExistException;
 import tz.tante.rent.manager.exceptions.ResourceNotFoundException;
 import tz.tante.rent.manager.exceptions.TanteException;
 import tz.tante.rent.manager.models.dtos.requests.rentalprofiles.CreateRentalProfileDTO;
-import tz.tante.rent.manager.models.dtos.requests.rentalprofiles.UpgradeRentalProfileDTO;
+import tz.tante.rent.manager.models.dtos.requests.rentalprofiles.UpdateRentalProfileTypeDTO;
 import tz.tante.rent.manager.models.dtos.responses.RentReceivingAccountDetailsDTO;
 import tz.tante.rent.manager.models.dtos.responses.rentalprofiles.RentalProfileDetailsDTO;
 import tz.tante.rent.manager.models.entities.RentReceivingAccount;
@@ -36,11 +36,7 @@ public class RentalProfileService
   {
     try
     {
-      Optional<RentalProfile> rentalProfileOptional = rentalProfileRepository.findByPhoneNumber(Utils.normalizePhone(createRentalProfileDTO.phoneNumber()));
-      if (rentalProfileOptional.isPresent())
-      {
-        throw new ResourceExistException("Rental profile with phone number " + createRentalProfileDTO.phoneNumber() + " already exists.");
-      }
+      validateNewRentalProfile(createRentalProfileDTO);
 
       RentalProfile rentalProfile = new RentalProfile();
       rentalProfile.setUserId(createRentalProfileDTO.userId());
@@ -60,18 +56,82 @@ public class RentalProfileService
     }
   }
 
-  public RentalProfileDetailsDTO upgradeToOrganizationRentalProfile(Long rentalProfileId, UpgradeRentalProfileDTO request)
+  private void validateNewRentalProfile(CreateRentalProfileDTO createRentalProfileDTO)
+  {
+    if (createRentalProfileDTO.userId() == null && createRentalProfileDTO.organizationId() == null)
+    {
+      throw new ResourceNotFoundException("Either userId or organizationId must be provided.");
+    }
+
+    if (createRentalProfileDTO.organizationId() != null && createRentalProfileDTO.type() == RentalProfileType.INDIVIDUAL)
+    {
+      throw new ResourceExistException("Rental profile for organization cannot be of type INDIVIDUAL.");
+    }
+
+    Optional<RentalProfile> rentalProfileOptional = rentalProfileRepository.findByPhoneNumber(Utils.normalizePhone(createRentalProfileDTO.phoneNumber()));
+    if (rentalProfileOptional.isPresent())
+    {
+      throw new ResourceExistException("Rental profile with phone number " + createRentalProfileDTO.phoneNumber() + " already exists.");
+    }
+
+    rentalProfileOptional = rentalProfileRepository.findByUserId(createRentalProfileDTO.userId());
+    if (rentalProfileOptional.isPresent())
+    {
+      throw new ResourceExistException("Rental profile for user with ID " + createRentalProfileDTO.userId() + " already exists.");
+    }
+
+    if (createRentalProfileDTO.organizationId() != null)
+    {
+      rentalProfileOptional = rentalProfileRepository.findByOrganizationId(createRentalProfileDTO.organizationId());
+      if (rentalProfileOptional.isPresent())
+      {
+        throw new ResourceExistException("Rental profile for organization with ID " + createRentalProfileDTO.organizationId() + " already exists.");
+      }
+    }
+  }
+
+  @Transactional
+  public RentalProfileDetailsDTO changeRentalProfileType(Long rentalProfileId, UpdateRentalProfileTypeDTO request)
   {
     RentalProfile rentalProfile = rentalProfileRepository.findById(rentalProfileId)
       .orElseThrow(() -> new ResourceNotFoundException("Rental profile with ID " + rentalProfileId + " not found."));
 
-    if (rentalProfile.getOrganizationId() != null)
+    RentalProfileType targetType = request.rentalProfileType();
+    if (targetType == null || targetType == RentalProfileType.INVALID)
     {
-      throw new ResourceExistException("Rental profile with ID " + rentalProfileId + " is already associated with an organization of id " + rentalProfile.getOrganizationId() + ".");
+      throw new TanteException("Rental profile type cannot be INVALID.");
     }
 
-    rentalProfile.setOrganizationId(request.organizationId());
-    rentalProfile.setType(request.rentalProfileType());
+    if (targetType == RentalProfileType.INDIVIDUAL)
+    {
+      if (rentalProfile.getOrganizationId() != null)
+      {
+        throw new TanteException("An organization rental profile cannot be changed to INDIVIDUAL.");
+      }
+      if (request.organizationId() != null)
+      {
+        throw new TanteException("INDIVIDUAL rental profiles cannot be associated with an organization.");
+      }
+      rentalProfile.setOrganizationId(null);
+    }
+    else
+    {
+      Long targetOrganizationId = request.organizationId();
+
+      if (targetOrganizationId == null)
+      {
+        throw new TanteException("BUSINESS and ENTERPRISE rental profiles require an organization ID.");
+      }
+
+      if (rentalProfile.getType() == request.rentalProfileType())
+      {
+        throw new TanteException("Rental profile is already of type " + targetType + ".");
+      }
+
+      rentalProfile.setOrganizationId(targetOrganizationId);
+    }
+
+    rentalProfile.setType(targetType);
     rentalProfile = rentalProfileRepository.save(rentalProfile);
 
     return getRentalProfileDetailsDTO(rentalProfile);
