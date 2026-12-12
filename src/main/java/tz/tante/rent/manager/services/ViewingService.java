@@ -115,20 +115,7 @@ public class ViewingService
       booking.setStatus(ViewingBookingStatus.PENDING);
       booking.setPaymentStatus(ViewingPaymentStatus.NOT_REQUIRED);
 
-      String msg = """
-        You have a new viewing booking. Please sign in to your account to view the details and confirm the booking.
-        
-        Umepata booking ya kuangalia nyumba. Tafadhali ingia kwenye akaunti yako ili kuona maelezo na kuthibitisha booking.
-        """;
-      notificationDTO = new NotificationDTO(
-        "New viewing booking",
-        msg,
-        NotificationType.SMS,
-        rentalProfile.getPhoneNumber(),
-        null,
-        "VIEWING_BOOKING",
-        null
-      );
+      notificationDTO = createNewViewingBookingNotification(rentalProfile, booking);
     }
     else
     {
@@ -208,7 +195,31 @@ public class ViewingService
     }
 
     booking.setPaymentUpdatedAt(LocalDateTime.now(ZoneId.of("UTC")));
-    return toBookingDetails(viewingBookingRepository.save(booking));
+    ViewingBooking savedBooking = viewingBookingRepository.save(booking);
+    if (request.paymentStatus() == ViewingPaymentStatus.PAID)
+    {
+      RentalProfile rentalProfile = savedBooking.getRentalProfile();
+      notificationService.createPendingNotification(createNewViewingBookingNotification(rentalProfile, savedBooking));
+    }
+    return toBookingDetails(savedBooking);
+  }
+
+  private NotificationDTO createNewViewingBookingNotification(RentalProfile rentalProfile, ViewingBooking booking)
+  {
+    String msg = """
+      You have a new viewing booking. Please sign in to your account to view the details and confirm the booking.
+
+      Umepata booking ya kuangalia nyumba. Tafadhali ingia kwenye akaunti yako ili kuona maelezo na kuthibitisha booking.
+      """;
+    return new NotificationDTO(
+      "New viewing booking",
+      msg,
+      NotificationType.SMS,
+      rentalProfile.getPhoneNumber(),
+      null,
+      booking.getReference(),
+      "VIEWING_BOOKING"
+    );
   }
 
   private void applyPaymentSucceeded(ViewingBooking booking)
@@ -393,7 +404,7 @@ public class ViewingService
           generateCallbackUrl()
         )
       );
-      intent = unwrapResponse(response, "Unable to create payment intent.");
+      intent = unwrapResponse(response);
     }
     catch (Exception ex)
     {
@@ -408,11 +419,11 @@ public class ViewingService
   }
 
 
-  private <T> T unwrapResponse(ApiResponse<T> response, String fallbackMessage)
+  private <T> T unwrapResponse(ApiResponse<T> response)
   {
     if (response == null || !response.isSuccess() || response.getData() == null)
     {
-      String message = response != null && response.getMessage() != null ? response.getMessage() : fallbackMessage;
+      String message = response != null && response.getMessage() != null ? response.getMessage() : "Unable to process response.";
       throw new TanteException(message);
     }
     return response.getData();
