@@ -3,16 +3,15 @@ package services;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import tz.tante.rent.manager.messaging.models.NotificationDTO;
 import tz.tante.rent.manager.clients.PaymentServiceClient;
 import tz.tante.rent.manager.enums.PaymentIntentStatus;
 import tz.tante.rent.manager.enums.TanteService;
 import tz.tante.rent.manager.enums.ViewingBookingStatus;
 import tz.tante.rent.manager.enums.ViewingPaymentStatus;
 import tz.tante.rent.manager.messaging.notification.NotificationService;
+import tz.tante.rent.manager.models.dtos.ApiResponse;
 import tz.tante.rent.manager.models.dtos.responses.viewings.PaymentIntentDetailsDTO;
 import tz.tante.rent.manager.models.entities.RentalProfile;
 import tz.tante.rent.manager.models.entities.ViewingBooking;
@@ -27,8 +26,7 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -59,7 +57,7 @@ class ViewingPaymentCallbackTest
   }
 
   @Test
-  void paidCallbackMovesDraftToPending()
+  void paidCallbackMovesPendingToConfirmed()
   {
     ViewingBooking booking = booking();
     when(viewingBookingRepository.findByReference("VB-123")).thenReturn(Optional.of(booking));
@@ -67,16 +65,9 @@ class ViewingPaymentCallbackTest
 
     viewingService.handlePaymentIntentCallback(intent(PaymentIntentStatus.PAID));
 
-    assertEquals(ViewingBookingStatus.PENDING, booking.getStatus());
+    assertEquals(ViewingBookingStatus.CONFIRMED, booking.getStatus());
     assertEquals(ViewingPaymentStatus.PAID, booking.getPaymentStatus());
-
-    ArgumentCaptor<NotificationDTO> notificationCaptor = ArgumentCaptor.forClass(NotificationDTO.class);
-    verify(notificationService, times(1)).createPendingNotification(notificationCaptor.capture());
-    NotificationDTO notification = notificationCaptor.getValue();
-    assertEquals("+255700000000", notification.recipientPhoneNumber());
-    assertEquals("VB-123", notification.referenceId());
-    assertEquals("VIEWING_BOOKING", notification.referenceType());
-    assertTrue(notification.message().contains("Umepata booking ya kuangalia nyumba"));
+    verify(notificationService, never()).createPendingNotification(org.mockito.ArgumentMatchers.any());
   }
 
   @Test
@@ -92,23 +83,60 @@ class ViewingPaymentCallbackTest
   }
 
   @Test
+  void agentApprovalGeneratesPaymentIntentAndNotifiesTenant()
+  {
+    ViewingBooking booking = booking();
+    booking.setStatus(ViewingBookingStatus.DRAFT);
+    booking.setRequesterPhoneNumber("+255711111111");
+    booking.setPaymentStatus(ViewingPaymentStatus.AWAITING_PAYMENT);
+    PaymentIntentDetailsDTO paymentIntent = new PaymentIntentDetailsDTO(
+      1L,
+      10L,
+      TanteService.VIEWING_BOOKING,
+      "VB-123",
+      BigDecimal.valueOf(5000),
+      "TZS",
+      "https://api.tante.tz/rent-manager/v1/viewings/payment/callback",
+      "https://pay.tante.tz/vb-123",
+      PaymentIntentStatus.PENDING,
+      LocalDateTime.now(),
+      LocalDateTime.now().plusMinutes(30),
+      null,
+      null
+    );
+    when(viewingBookingRepository.findById(1L)).thenReturn(Optional.of(booking));
+    when(paymentServiceClient.generatePaymentIntent(org.mockito.ArgumentMatchers.any())).thenReturn(ApiResponse.success(paymentIntent, 200));
+    when(viewingBookingRepository.save(booking)).thenReturn(booking);
+
+    viewingService.approveBooking(1L);
+
+    assertEquals(ViewingBookingStatus.PENDING, booking.getStatus());
+    assertEquals(ViewingPaymentStatus.AWAITING_PAYMENT, booking.getPaymentStatus());
+    assertEquals("https://pay.tante.tz/vb-123", booking.getPaymentUrl());
+    verify(notificationService).createPendingNotification(org.mockito.ArgumentMatchers.argThat(notification ->
+      "+255711111111".equals(notification.recipientPhoneNumber())
+        && notification.message().contains("https://pay.tante.tz/vb-123")
+    ));
+  }
+
+  @Test
   void duplicatePaidCallbackIsIdempotent()
   {
     ViewingBooking booking = booking();
-    booking.setStatus(ViewingBookingStatus.PENDING);
+    booking.setStatus(ViewingBookingStatus.CONFIRMED);
     booking.setPaymentStatus(ViewingPaymentStatus.PAID);
     when(viewingBookingRepository.findByReference("VB-123")).thenReturn(Optional.of(booking));
 
     viewingService.handlePaymentIntentCallback(intent(PaymentIntentStatus.PAID));
 
-    assertEquals(ViewingBookingStatus.PENDING, booking.getStatus());
+    assertEquals(ViewingBookingStatus.CONFIRMED, booking.getStatus());
   }
 
   private ViewingBooking booking()
   {
     ViewingBooking booking = new ViewingBooking();
     booking.setReference("VB-123");
-    booking.setStatus(ViewingBookingStatus.DRAFT);
+    booking.setStatus(ViewingBookingStatus.PENDING);
     booking.setPaymentStatus(ViewingPaymentStatus.AWAITING_PAYMENT);
     booking.setServiceFee(BigDecimal.valueOf(5000));
     RentalProfile rentalProfile = new RentalProfile();
