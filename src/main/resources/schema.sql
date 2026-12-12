@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS viewing_bookings
   requester_phone_number    VARCHAR(255)                                                                                  DEFAULT NULL,
   status                    ENUM ('CANCELLED','CLOSED','CONFIRMED','DRAFT','EXPIRED','PENDING','REJECTED','RESCHEDULED')  NOT NULL,
   service_fee               DECIMAL(38, 2)                                                                                NOT NULL,
-  payment_status            ENUM ('AWAITING_PAYMENT','FAILED','NOT_REQUIRED','PAID','REFUNDED')                           NOT NULL,
+  payment_status            ENUM ('AWAITING_AGENT_CONFIRMATION','AWAITING_PAYMENT','FAILED','NOT_REQUIRED','PAID','REFUNDED') NOT NULL,
   payment_updated_at        DATETIME(6)                                                                                   DEFAULT NULL,
   hold_expires_at           DATETIME(6)                                                                                   DEFAULT NULL,
   notes                     VARCHAR(500)                                                                                  DEFAULT NULL,
