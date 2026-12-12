@@ -4,8 +4,7 @@ import jakarta.validation.constraints.NotNull;
 import tz.tante.rent.manager.enums.RentalProfileType;
 
 
-public record UpgradeRentalProfileDTO(
-  @NotNull(message = "Rental profile ID is required")
+public record UpdateRentalProfileTypeDTO(
   Long organizationId,
 
   @NotNull(message = "Rental profile type is required")
