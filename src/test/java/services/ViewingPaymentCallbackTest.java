@@ -3,8 +3,10 @@ package services;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tz.tante.rent.manager.messaging.models.NotificationDTO;
 import tz.tante.rent.manager.clients.PaymentServiceClient;
 import tz.tante.rent.manager.enums.PaymentIntentStatus;
 import tz.tante.rent.manager.enums.TanteService;
@@ -12,6 +14,7 @@ import tz.tante.rent.manager.enums.ViewingBookingStatus;
 import tz.tante.rent.manager.enums.ViewingPaymentStatus;
 import tz.tante.rent.manager.messaging.notification.NotificationService;
 import tz.tante.rent.manager.models.dtos.responses.viewings.PaymentIntentDetailsDTO;
+import tz.tante.rent.manager.models.entities.RentalProfile;
 import tz.tante.rent.manager.models.entities.ViewingBooking;
 import tz.tante.rent.manager.repositories.RentalProfileRepository;
 import tz.tante.rent.manager.repositories.ViewingBookingRepository;
@@ -24,6 +27,9 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -63,6 +69,14 @@ class ViewingPaymentCallbackTest
 
     assertEquals(ViewingBookingStatus.PENDING, booking.getStatus());
     assertEquals(ViewingPaymentStatus.PAID, booking.getPaymentStatus());
+
+    ArgumentCaptor<NotificationDTO> notificationCaptor = ArgumentCaptor.forClass(NotificationDTO.class);
+    verify(notificationService, times(1)).createPendingNotification(notificationCaptor.capture());
+    NotificationDTO notification = notificationCaptor.getValue();
+    assertEquals("+255700000000", notification.recipientPhoneNumber());
+    assertEquals("VB-123", notification.referenceId());
+    assertEquals("VIEWING_BOOKING", notification.referenceType());
+    assertTrue(notification.message().contains("Umepata booking ya kuangalia nyumba"));
   }
 
   @Test
@@ -97,6 +111,9 @@ class ViewingPaymentCallbackTest
     booking.setStatus(ViewingBookingStatus.DRAFT);
     booking.setPaymentStatus(ViewingPaymentStatus.AWAITING_PAYMENT);
     booking.setServiceFee(BigDecimal.valueOf(5000));
+    RentalProfile rentalProfile = new RentalProfile();
+    rentalProfile.setPhoneNumber("+255700000000");
+    booking.setRentalProfile(rentalProfile);
     return booking;
   }
 
