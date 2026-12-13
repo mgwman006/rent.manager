@@ -104,10 +104,6 @@ public class RentalProfileService
 
     if (targetType == RentalProfileType.INDIVIDUAL)
     {
-      if (rentalProfile.getOrganizationId() != null)
-      {
-        throw new TanteException("An organization rental profile cannot be changed to INDIVIDUAL.");
-      }
       if (request.organizationId() != null)
       {
         throw new TanteException("INDIVIDUAL rental profiles cannot be associated with an organization.");
@@ -120,7 +116,7 @@ public class RentalProfileService
 
       if (targetOrganizationId == null)
       {
-        throw new TanteException("BUSINESS and ENTERPRISE rental profiles require an organization ID.");
+        throw new TanteException("BASIC, BUSINESS, and ENTERPRISE rental profiles require an organization ID.");
       }
 
       if (rentalProfile.getType() == request.rentalProfileType())
