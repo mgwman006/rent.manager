@@ -17,6 +17,9 @@ import tz.tante.rent.manager.models.dtos.requests.viewings.CreateGenericPaymentI
 import tz.tante.rent.manager.models.dtos.responses.LeaseApplicationDetailsDTO;
 import tz.tante.rent.manager.models.dtos.responses.viewings.PaymentIntentDetailsDTO;
 import tz.tante.rent.manager.models.entities.LeaseApplication;
+import tz.tante.rent.manager.messaging.models.NotificationDTO;
+import tz.tante.rent.manager.messaging.notification.NotificationService;
+import tz.tante.rent.manager.messaging.notification.enums.NotificationType;
 import tz.tante.rent.manager.repositories.LeaseApplicationRepository;
 
 import java.math.BigDecimal;
@@ -40,18 +43,21 @@ public class LeaseApplicationService
   private final LeaseApplicationRepository applicationRepository;
   private final PropertyManagerClient propertyManagerClient;
   private final PaymentServiceClient paymentServiceClient;
+  private final NotificationService notificationService;
   private final String publicBaseUrl;
 
   public LeaseApplicationService(
     LeaseApplicationRepository applicationRepository,
     PropertyManagerClient propertyManagerClient,
     PaymentServiceClient paymentServiceClient,
+    NotificationService notificationService,
     @Value("${rent.manager.api.base.url:http://localhost:8083}") String publicBaseUrl
   )
   {
     this.applicationRepository = applicationRepository;
     this.propertyManagerClient = propertyManagerClient;
     this.paymentServiceClient = paymentServiceClient;
+    this.notificationService = notificationService;
     this.publicBaseUrl = publicBaseUrl;
   }
 
@@ -115,7 +121,9 @@ public class LeaseApplicationService
     application.setPaymentExpiresAt(LocalDateTime.now(UTC).plusHours(24));
     application.setPaymentUrl(intent.paymentLink());
 
-    return toDetails(applicationRepository.save(application));
+    LeaseApplication savedApplication = applicationRepository.save(application);
+    notifyApplicant(savedApplication);
+    return toDetails(savedApplication);
   }
 
   @Transactional
@@ -210,6 +218,26 @@ public class LeaseApplicationService
       throw new TanteException("Unable to generate the lease application payment link.");
     }
     return response.getData();
+  }
+
+  private void notifyApplicant(LeaseApplication application)
+  {
+    String message = String.format(
+      "Hi %s, your rental application %s is approved. Pay the TZS %s service fee within 24 hours to continue: %s",
+      application.getFirstName(),
+      application.getReference(),
+      application.getCommissionFee().stripTrailingZeros().toPlainString(),
+      application.getPaymentUrl()
+    );
+    notificationService.createPendingNotification(new NotificationDTO(
+      "Rental application approved",
+      message,
+      NotificationType.SMS,
+      application.getRequesterPhoneNumber(),
+      null,
+      application.getReference(),
+      "LEASE_APPLICATION"
+    ));
   }
 
   private Map<?, ?> getUnit(Long unitId)
