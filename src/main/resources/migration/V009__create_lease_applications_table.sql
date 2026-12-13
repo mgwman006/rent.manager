@@ -1,0 +1,26 @@
+CREATE TABLE IF NOT EXISTS rent_manager.lease_applications
+(
+    id                        BIGINT                               NOT NULL AUTO_INCREMENT,
+    version                   BIGINT                               DEFAULT NULL,
+    created_at                DATETIME(6)                          DEFAULT NULL,
+    updated_at                DATETIME(6)                          DEFAULT NULL,
+    reference                 VARCHAR(60)                          NOT NULL,
+    rental_profile_id         BIGINT                               NOT NULL,
+    unit_id                   BIGINT                               NOT NULL,
+    requester_user_account_id BIGINT                               NOT NULL,
+    requester_phone_number    VARCHAR(255)                         NOT NULL,
+    first_name                VARCHAR(255)                         NOT NULL,
+    last_name                 VARCHAR(255)                         NOT NULL,
+    id_number                 VARCHAR(64)                          DEFAULT NULL,
+    monthly_rent              DECIMAL(38, 2)                       NOT NULL,
+    commission_fee            DECIMAL(38, 2)                       NOT NULL,
+    status                    ENUM ('DRAFT','AWAITING_PAYMENT','PAID','COMPLETED','REJECTED','EXPIRED') NOT NULL,
+    payment_expires_at        DATETIME(6)                          DEFAULT NULL,
+    payment_url               VARCHAR(500)                         DEFAULT NULL,
+    paid_at                   DATETIME(6)                          DEFAULT NULL,
+    notes                     VARCHAR(500)                         DEFAULT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_lease_applications_reference UNIQUE (reference),
+    INDEX idx_lease_application_unit_status (unit_id, status),
+    INDEX idx_lease_application_profile (rental_profile_id)
+    ) ENGINE = InnoDB;
