@@ -4,8 +4,9 @@ public enum RentalProfileType
 {
   INVALID("Invalid Rental Profile Type"),
   INDIVIDUAL("Individual Landlord/Agent with a single user and without a registered business"),
-  BUSINESS("Registered Agency Business with maximum of 5 general users  and a registered business"),
-  ENTERPRISE("Registered Agency at Enterprise level business with more than 5 role based users and a registered business");
+  BASIC("Growing rental operator with up to 3 organization users"),
+  BUSINESS("Registered Agency Business with up to 10 organization users"),
+  ENTERPRISE("Registered Agency at Enterprise level with unlimited organization users");
 
 
   private String description;

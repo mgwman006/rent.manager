@@ -62,14 +62,21 @@ class RentalProfileTypeChangeTest
   }
 
   @Test
-  void rejectsIndividualForOrganizationProfile()
+  void downgradesOrganizationProfileToIndividual()
   {
     RentalProfileService service = new RentalProfileService(rentalProfileRepository);
     RentalProfile profile = profile(1L, 99L, RentalProfileType.BUSINESS);
     when(rentalProfileRepository.findById(1L)).thenReturn(Optional.of(profile));
 
-    assertThrows(TanteException.class,
-      () -> service.changeRentalProfileType(1L, new UpdateRentalProfileTypeDTO(null, RentalProfileType.INDIVIDUAL)));
+    when(rentalProfileRepository.save(profile)).thenReturn(profile);
+
+    service.changeRentalProfileType(
+      1L,
+      new UpdateRentalProfileTypeDTO(null, RentalProfileType.INDIVIDUAL)
+    );
+
+    assertEquals(RentalProfileType.INDIVIDUAL, profile.getType());
+    assertEquals(null, profile.getOrganizationId());
   }
 
   private RentalProfile profile(Long id, Long organizationId, RentalProfileType type)
