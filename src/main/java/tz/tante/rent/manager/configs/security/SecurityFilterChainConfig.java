@@ -35,6 +35,7 @@ public class SecurityFilterChainConfig
       )
       .authorizeHttpRequests(auth -> auth
         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+        .requestMatchers(HttpMethod.POST, "/v1/support").permitAll()
         .requestMatchers(
           "/v1/auth/**",
           "/v1/sms/**",
