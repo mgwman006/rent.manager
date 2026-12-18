@@ -45,7 +45,6 @@ public class ViewingService
    */
   private static final String NOT_FOUND = " Not found.";
   private static final Set<ViewingBookingStatus> AGENT_HIDDEN_STATUSES = Set.of(
-    ViewingBookingStatus.DRAFT,
     ViewingBookingStatus.EXPIRED
   );
 
@@ -303,7 +302,7 @@ public class ViewingService
   {
     ViewingBooking booking = findBooking(bookingId);
 
-    if (booking.getStatus() != ViewingBookingStatus.PENDING)
+    if (booking.getStatus() != ViewingBookingStatus.DRAFT)
     {
       throw new TanteException("This viewing booking cannot be rejected from its current status.");
     }
