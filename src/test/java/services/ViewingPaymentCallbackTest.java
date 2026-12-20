@@ -3,6 +3,7 @@ package services;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import tz.tante.rent.manager.clients.PaymentServiceClient;
@@ -10,8 +11,10 @@ import tz.tante.rent.manager.enums.PaymentIntentStatus;
 import tz.tante.rent.manager.enums.TanteService;
 import tz.tante.rent.manager.enums.ViewingBookingStatus;
 import tz.tante.rent.manager.enums.ViewingPaymentStatus;
+import tz.tante.rent.manager.messaging.models.NotificationDTO;
 import tz.tante.rent.manager.messaging.notification.NotificationService;
 import tz.tante.rent.manager.models.dtos.ApiResponse;
+import tz.tante.rent.manager.models.dtos.requests.viewings.CreateViewingBookingDTO;
 import tz.tante.rent.manager.models.dtos.responses.viewings.PaymentIntentDetailsDTO;
 import tz.tante.rent.manager.models.entities.RentalProfile;
 import tz.tante.rent.manager.models.entities.ViewingBooking;
@@ -23,10 +26,14 @@ import tz.tante.rent.manager.services.ViewingService;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -52,8 +59,42 @@ class ViewingPaymentCallbackTest
       notificationService,
       viewingRefundNotifier,
       paymentServiceClient,
-      "https://api.tante.tz/rent-manager"
+      "https://api.tante.tz/rent-manager",
+      "https://tenant.tante.tz",
+      "https://landlord.tante.tz"
     );
+  }
+
+  @Test
+  void creationNotificationsPlaceLinksAfterBothLanguages()
+  {
+    RentalProfile profile = new RentalProfile();
+    profile.setId(1L);
+    profile.setPhoneNumber("+255700000000");
+    LocalDateTime start = LocalDateTime.of(2026, 12, 21, 10, 0);
+    CreateViewingBookingDTO request = new CreateViewingBookingDTO(
+      1L, 2L, start, start.plusHours(1), "+255711111111", 3L, BigDecimal.ZERO, null
+    );
+    when(rentalProfileRepository.findById(1L)).thenReturn(Optional.of(profile));
+    when(viewingBookingRepository.findByRentalProfileId(1L)).thenReturn(List.of());
+    when(viewingBookingRepository.save(any(ViewingBooking.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    viewingService.createViewingBooking(request);
+
+    ArgumentCaptor<NotificationDTO> notifications = ArgumentCaptor.forClass(NotificationDTO.class);
+    verify(notificationService, times(2)).createPendingNotification(notifications.capture());
+    NotificationDTO landlord = notifications.getAllValues().get(0);
+    NotificationDTO tenant = notifications.getAllValues().get(1);
+    assertEquals("+255700000000", landlord.recipientPhoneNumber());
+    assertTrue(landlord.message().contains("Umepata booking ya kuangalia nyumba."));
+    assertTrue(landlord.message().contains("Click the link below to view its status and take action."));
+    assertTrue(landlord.message().contains("Bonyeza kiungo hapa chini kuona hali yake na kuchukua hatua."));
+    assertTrue(landlord.message().stripTrailing().endsWith("https://landlord.tante.tz/rental-profile/viewings"));
+    assertEquals("+255711111111", tenant.recipientPhoneNumber());
+    assertTrue(tenant.message().contains("Booking yako ya kuangalia nyumba"));
+    assertTrue(tenant.message().contains("Click the link below to view its status and take action."));
+    assertTrue(tenant.message().contains("Bonyeza kiungo hapa chini kuona hali yake na kuchukua hatua."));
+    assertTrue(tenant.message().stripTrailing().endsWith("https://tenant.tante.tz"));
   }
 
   @Test

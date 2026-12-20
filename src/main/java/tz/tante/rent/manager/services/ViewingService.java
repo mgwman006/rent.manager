@@ -55,6 +55,8 @@ public class ViewingService
   private final ViewingRefundNotifier viewingRefundNotifier;
   private final PaymentServiceClient paymentServiceClient;
   private final String publicBaseUrl;
+  private final String tenantAppBaseUrl;
+  private final String landlordAppBaseUrl;
 
   public ViewingService(
     ViewingBookingRepository viewingBookingRepository,
@@ -63,7 +65,9 @@ public class ViewingService
     NotificationService notificationService,
     ViewingRefundNotifier viewingRefundNotifier,
     PaymentServiceClient paymentServiceClient,
-    @Value("${rent.manager.api.base.url:http://localhost:8083}") String publicBaseUrl
+    @Value("${rent.manager.api.base.url:http://localhost:8083}") String publicBaseUrl,
+    @Value("${app.tenant.base-url}") String tenantAppBaseUrl,
+    @Value("${app.landlord.base-url}") String landlordAppBaseUrl
   ) {
     this.viewingBookingRepository = viewingBookingRepository;
     this.viewingOutcomeRepository = viewingOutcomeRepository;
@@ -72,6 +76,8 @@ public class ViewingService
     this.viewingRefundNotifier = viewingRefundNotifier;
     this.paymentServiceClient = paymentServiceClient;
     this.publicBaseUrl = publicBaseUrl;
+    this.tenantAppBaseUrl = tenantAppBaseUrl;
+    this.landlordAppBaseUrl = landlordAppBaseUrl;
   }
 
   @Transactional
@@ -118,8 +124,26 @@ public class ViewingService
     }
 
     ViewingBooking savedBooking = viewingBookingRepository.save(booking);
-    NotificationDTO notificationDTO = createNewViewingBookingNotification(rentalProfile, savedBooking);
-    notificationService.createPendingNotification(notificationDTO);
+    String landlordMessage = """
+      You have a new viewing booking.Open your app or Click the link below to view its status and take action.
+
+      Umepata booking ya kuangalia nyumba. Ingia kwenye app au bonyeza kiungo hapa chini kuona hali yake na kuchukua hatua.
+
+      %s
+      """.formatted(landlordAppBaseUrl + "/rental-profile/viewings");
+    String tenantMessage = """
+      Your viewing booking has been submitted and is awaiting agent confirmation. Click the link below to view its status and take action.
+
+      Booking yako ya kuangalia nyumba imetumwa na inasubiri uthibitisho wa wakala. Bonyeza kiungo hapa chini kuona hali yake na kuchukua hatua.
+
+      %s
+      """.formatted(tenantAppBaseUrl);
+    notificationService.createPendingNotification(createNewViewingBookingNotification(
+      rentalProfile.getPhoneNumber(), landlordMessage, savedBooking
+    ));
+    notificationService.createPendingNotification(createNewViewingBookingNotification(
+      savedBooking.getRequesterPhoneNumber(), tenantMessage, savedBooking
+    ));
     return toBookingDetails(savedBooking);
   }
 
@@ -176,21 +200,16 @@ public class ViewingService
     return toBookingDetails(savedBooking);
   }
 
-  private NotificationDTO createNewViewingBookingNotification(RentalProfile rentalProfile, ViewingBooking booking)
+  private NotificationDTO createNewViewingBookingNotification(String phoneNumber, String message, ViewingBooking booking)
   {
-    String msg = """
-      You have a new viewing booking. Please sign in to your account to view the details and confirm the booking.
-
-      Umepata booking ya kuangalia nyumba. Tafadhali ingia kwenye akaunti yako ili kuona maelezo na kuthibitisha booking.
-      """;
     return new NotificationDTO(
       "New viewing booking",
-      msg,
+      message,
       NotificationType.SMS,
-      rentalProfile.getPhoneNumber(),
+      phoneNumber,
       null,
       booking.getReference(),
-      "VIEWING_BOOKING"
+      TanteService.VIEWING_BOOKING.name()
     );
   }
 
