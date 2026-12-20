@@ -18,6 +18,7 @@ jobs:
       PROPERTY_MANAGER_BASE_URL: ${{ secrets.PROPERTY_MANAGER_BASE_URL }}
       TANTE_PAY_BASE_URL: ${{ secrets.TANTE_PAY_BASE_URL }}
       RENT_MANAGER_PUBLIC_BASE_URL: ${{ secrets.RENT_MANAGER_PUBLIC_BASE_URL }}
+      LISTINGS_APP_BASE_URL: ${{ secrets.LISTINGS_APP_BASE_URL }}
       SERVER_PORT: 8083
       RENT_MANAGER_CLIENT_SECRET: ${{ secrets.RENT_MANAGER_CLIENT_SECRET }}
 
@@ -61,6 +62,7 @@ jobs:
            TANTE_PAY_BASE_URL='${{ secrets.TANTE_PAY_BASE_URL }}' \
            RENT_MANAGER_PUBLIC_BASE_URL='${{ secrets.RENT_MANAGER_PUBLIC_BASE_URL }}' \
            RENT_MANAGER_CLIENT_SECRET='${{ secrets.RENT_MANAGER_CLIENT_SECRET }}' \
+           LISTINGS_APP_BASE_URL='${{ secrets.LISTINGS_APP_BASE_URL }}' \
            bash -s" << 'EOF'
 
           set -e
@@ -87,6 +89,7 @@ jobs:
             -e TANTE_PAY_BASE_URL="$TANTE_PAY_BASE_URL" \
             -e RENT_MANAGER_PUBLIC_BASE_URL="$RENT_MANAGER_PUBLIC_BASE_URL" \
             -e RENT_MANAGER_CLIENT_SECRET="$RENT_MANAGER_CLIENT_SECRET" \
+            -e LISTINGS_APP_BASE_URL="$LISTINGS_APP_BASE_URL" \
             rent-manager:prod
 
           EOF

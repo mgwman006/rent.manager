@@ -9,7 +9,6 @@ CREATE TABLE IF NOT EXISTS viewing_bookings
   updated_at                DATETIME(6)                                                                                   DEFAULT NULL,
   reference                 VARCHAR(60)                                                                                   NOT NULL,
   rental_profile_id         BIGINT                                                                                        NOT NULL,
-  property_id               BIGINT                                                                                        NOT NULL,
   start_time                DATETIME(6)                                                                                   NOT NULL,
   end_time                  DATETIME(6)                                                                                   NOT NULL,
   requester_user_account_id BIGINT                                                                                        NOT NULL,
@@ -23,7 +22,6 @@ CREATE TABLE IF NOT EXISTS viewing_bookings
   PRIMARY KEY (id),
   CONSTRAINT uk_viewing_bookings_reference UNIQUE (reference),
   INDEX idx_viewing_bookings_rental_profile (rental_profile_id),
-  INDEX idx_viewing_bookings_property (property_id),
   INDEX idx_viewing_bookings_requester (requester_user_account_id),
   INDEX idx_viewing_bookings_start_time (start_time),
   CONSTRAINT fk_viewing_bookings_rental_profile

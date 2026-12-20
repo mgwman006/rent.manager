@@ -85,6 +85,8 @@ app:
   landlord:
     base-url: ${LANDLORD_APP_BASE_URL:http://localhost:4175}
     invitation-path: ${LANDLORD_INVITATION_PATH:/rental-profile/invitations}
+  listings:
+    base-url: ${LISTINGS_APP_BASE_URL:https://www.listings.tante.tz}
 
 rent:
   manager:
