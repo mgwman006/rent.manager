@@ -13,6 +13,7 @@ import tz.tante.rent.manager.enums.ViewingBookingStatus;
 import tz.tante.rent.manager.enums.ViewingPaymentStatus;
 import tz.tante.rent.manager.messaging.models.NotificationDTO;
 import tz.tante.rent.manager.messaging.notification.NotificationService;
+import tz.tante.rent.manager.messaging.notification.enums.NotificationType;
 import tz.tante.rent.manager.models.dtos.ApiResponse;
 import tz.tante.rent.manager.models.dtos.requests.viewings.CreateViewingBookingDTO;
 import tz.tante.rent.manager.models.dtos.responses.viewings.PaymentIntentDetailsDTO;
@@ -88,13 +89,43 @@ class ViewingPaymentCallbackTest
     assertEquals("+255700000000", landlord.recipientPhoneNumber());
     assertTrue(landlord.message().contains("Umepata booking ya kuangalia nyumba."));
     assertTrue(landlord.message().contains("Click the link below to view its status and take action."));
-    assertTrue(landlord.message().contains("Bonyeza kiungo hapa chini kuona hali yake na kuchukua hatua."));
+    assertTrue(landlord.message().contains("bonyeza kiungo hapa chini kuona hali yake na kuchukua hatua."));
     assertTrue(landlord.message().stripTrailing().endsWith("https://landlord.tante.tz/rental-profile/viewings"));
     assertEquals("+255711111111", tenant.recipientPhoneNumber());
     assertTrue(tenant.message().contains("Booking yako ya kuangalia nyumba"));
     assertTrue(tenant.message().contains("Click the link below to view its status and take action."));
     assertTrue(tenant.message().contains("Bonyeza kiungo hapa chini kuona hali yake na kuchukua hatua."));
     assertTrue(tenant.message().stripTrailing().endsWith("https://tenant.tante.tz"));
+    assertEquals("Viewing booking", landlord.title());
+    assertEquals("Viewing booking", tenant.title());
+  }
+
+  @Test
+  void freeBookingApprovalConfirmsAndNotifiesTenant()
+  {
+    ViewingBooking booking = booking();
+    booking.setStatus(ViewingBookingStatus.DRAFT);
+    booking.setServiceFee(BigDecimal.ZERO);
+    booking.setRequesterPhoneNumber("+255711111111");
+    when(viewingBookingRepository.findById(1L)).thenReturn(Optional.of(booking));
+    when(viewingBookingRepository.save(booking)).thenReturn(booking);
+
+    viewingService.approveBooking(1L);
+
+    assertEquals(ViewingBookingStatus.CONFIRMED, booking.getStatus());
+    assertEquals(ViewingPaymentStatus.NOT_REQUIRED, booking.getPaymentStatus());
+    ArgumentCaptor<NotificationDTO> notification = ArgumentCaptor.forClass(NotificationDTO.class);
+    verify(notificationService).createPendingNotification(notification.capture());
+    assertEquals("Viewing booking", notification.getValue().title());
+    assertEquals(NotificationType.SMS, notification.getValue().type());
+    assertEquals("+255711111111", notification.getValue().recipientPhoneNumber());
+    assertEquals("VB-123", notification.getValue().referenceId());
+    assertEquals(TanteService.VIEWING_BOOKING.name(), notification.getValue().referenceType());
+    assertTrue(notification.getValue().message().contains("booking is confirmed"));
+    assertTrue(notification.getValue().message().contains("No payment is required"));
+    assertTrue(notification.getValue().message().contains("Hakuna malipo yanayohitajika"));
+    assertTrue(notification.getValue().message().stripTrailing().endsWith("https://tenant.tante.tz"));
+    verify(paymentServiceClient, never()).generatePaymentIntent(any());
   }
 
   @Test
@@ -156,6 +187,9 @@ class ViewingPaymentCallbackTest
     assertEquals("https://pay.tante.tz/vb-123", booking.getPaymentUrl());
     verify(notificationService).createPendingNotification(org.mockito.ArgumentMatchers.argThat(notification ->
       "+255711111111".equals(notification.recipientPhoneNumber())
+        && "Viewing booking".equals(notification.title())
+        && "VB-123".equals(notification.referenceId())
+        && TanteService.VIEWING_BOOKING.name().equals(notification.referenceType())
         && notification.message().contains("https://pay.tante.tz/vb-123")
     ));
   }

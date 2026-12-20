@@ -138,10 +138,10 @@ public class ViewingService
 
       %s
       """.formatted(tenantAppBaseUrl);
-    notificationService.createPendingNotification(createNewViewingBookingNotification(
+    notificationService.createPendingNotification(createViewingBookingNotification(
       rentalProfile.getPhoneNumber(), landlordMessage, savedBooking
     ));
-    notificationService.createPendingNotification(createNewViewingBookingNotification(
+    notificationService.createPendingNotification(createViewingBookingNotification(
       savedBooking.getRequesterPhoneNumber(), tenantMessage, savedBooking
     ));
     return toBookingDetails(savedBooking);
@@ -200,10 +200,10 @@ public class ViewingService
     return toBookingDetails(savedBooking);
   }
 
-  private NotificationDTO createNewViewingBookingNotification(String phoneNumber, String message, ViewingBooking booking)
+  private NotificationDTO createViewingBookingNotification(String phoneNumber, String message, ViewingBooking booking)
   {
     return new NotificationDTO(
-      "New viewing booking",
+      TanteService.VIEWING_BOOKING.name(),
       message,
       NotificationType.SMS,
       phoneNumber,
@@ -278,6 +278,7 @@ public class ViewingService
   @Transactional
   public ViewingBookingDetailsDTO approveBooking(Long bookingId)
   {
+    String message;
     ViewingBooking booking = findBooking(bookingId);
 
     if (booking.getStatus() != ViewingBookingStatus.DRAFT)
@@ -289,31 +290,34 @@ public class ViewingService
     {
       booking.setPaymentStatus(ViewingPaymentStatus.NOT_REQUIRED);
       booking.setStatus(ViewingBookingStatus.CONFIRMED);
-      return toBookingDetails(viewingBookingRepository.save(booking));
+      message = """
+        Your viewing booking is confirmed. No payment is required. Click the link below for more details.
+
+        Booking yako ya kuangalia nyumba imethibitishwa. Hakuna malipo yanayohitajika. Bonyeza kiungo hapa chini kwa maelezo zaidi.
+
+        %s
+        """.formatted(tenantAppBaseUrl);
+    }
+    else
+    {
+      PaymentIntentDetailsDTO paymentIntentDetails = generatePaymentIntent(booking);
+      booking.setPaymentStatus(ViewingPaymentStatus.AWAITING_PAYMENT);
+      booking.setStatus(ViewingBookingStatus.PENDING);
+      booking.setHoldExpiresAt(paymentIntentDetails.expiresAt());
+      booking.setPaymentUrl(paymentIntentDetails.paymentLink());
+
+      message = String.format(
+        "Your viewing booking is confirmed by the agent. Click the link to complete payment before %s : %s",
+        paymentIntentDetails.expiresAt(),
+        paymentIntentDetails.paymentLink()
+      );
     }
 
-    PaymentIntentDetailsDTO paymentIntentDetails = generatePaymentIntent(booking);
-    booking.setPaymentStatus(ViewingPaymentStatus.AWAITING_PAYMENT);
-    booking.setStatus(ViewingBookingStatus.PENDING);
-    booking.setHoldExpiresAt(paymentIntentDetails.expiresAt());
-    booking.setPaymentUrl(paymentIntentDetails.paymentLink());
-
-    ViewingBooking savedBooking = viewingBookingRepository.save(booking);
-    String msg = String.format(
-      "Your viewing booking is confirmed by the agent. Click the link to complete payment before %s : %s",
-      paymentIntentDetails.expiresAt(),
-      paymentIntentDetails.paymentLink()
-    );
-    notificationService.createPendingNotification(new NotificationDTO(
-      "Viewing booking payment",
-      msg,
-      NotificationType.SMS,
-      savedBooking.getRequesterPhoneNumber(),
-      null,
-      savedBooking.getReference(),
-      "VIEWING_BOOKING"
+    booking = viewingBookingRepository.save(booking);
+    notificationService.createPendingNotification(createViewingBookingNotification(
+      booking.getRequesterPhoneNumber(), message, booking
     ));
-    return toBookingDetails(savedBooking);
+    return toBookingDetails(booking);
   }
 
   @Transactional
