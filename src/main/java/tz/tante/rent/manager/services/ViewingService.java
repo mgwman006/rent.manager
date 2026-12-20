@@ -4,9 +4,11 @@ import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.UriComponentsBuilder;
 import tz.tante.rent.manager.clients.PaymentServiceClient;
 import tz.tante.rent.manager.enums.TanteService;
 import tz.tante.rent.manager.enums.ViewingBookingStatus;
+import tz.tante.rent.manager.enums.ViewingOutcomeType;
 import tz.tante.rent.manager.enums.ViewingPaymentStatus;
 import tz.tante.rent.manager.exceptions.ResourceNotFoundException;
 import tz.tante.rent.manager.exceptions.TanteException;
@@ -57,6 +59,7 @@ public class ViewingService
   private final String publicBaseUrl;
   private final String tenantAppBaseUrl;
   private final String landlordAppBaseUrl;
+  private final String listingsAppBaseUrl;
 
   public ViewingService(
     ViewingBookingRepository viewingBookingRepository,
@@ -67,7 +70,8 @@ public class ViewingService
     PaymentServiceClient paymentServiceClient,
     @Value("${rent.manager.api.base.url:http://localhost:8083}") String publicBaseUrl,
     @Value("${app.tenant.base-url}") String tenantAppBaseUrl,
-    @Value("${app.landlord.base-url}") String landlordAppBaseUrl
+    @Value("${app.landlord.base-url}") String landlordAppBaseUrl,
+    @Value("${app.listings.base-url}") String listingsAppBaseUrl
   ) {
     this.viewingBookingRepository = viewingBookingRepository;
     this.viewingOutcomeRepository = viewingOutcomeRepository;
@@ -78,6 +82,7 @@ public class ViewingService
     this.publicBaseUrl = publicBaseUrl;
     this.tenantAppBaseUrl = tenantAppBaseUrl;
     this.landlordAppBaseUrl = landlordAppBaseUrl;
+    this.listingsAppBaseUrl = listingsAppBaseUrl;
   }
 
   @Transactional
@@ -379,7 +384,22 @@ public class ViewingService
     {
       requestRefundIfPaid(booking, "Viewing outcome: " + request.outcome());
     }
-    return toBookingDetails(viewingBookingRepository.save(booking));
+    ViewingBooking savedBooking = viewingBookingRepository.save(booking);
+    if (request.outcome() == ViewingOutcomeType.COMPLETED)
+    {
+      String message = """
+        Your viewing is complete. If you are interested in the unit, use the link below to apply for a lease.
+
+        Umefanikiwa kuangalia nyumba. Ikiwa unaipenda, tumia kiungo hapa chini kuomba mkataba wa upangaji.
+
+        %s
+        """.formatted(UriComponentsBuilder.fromUriString(listingsAppBaseUrl)
+        .pathSegment("units", savedBooking.getUnitId().toString()).build().toUriString());
+      notificationService.createPendingNotification(createViewingBookingNotification(
+        savedBooking.getRequesterPhoneNumber(), message, savedBooking
+      ));
+    }
+    return toBookingDetails(savedBooking);
   }
 
   private void requestRefundIfPaid(ViewingBooking booking, String reason)

@@ -3,6 +3,8 @@ package services;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -10,15 +12,18 @@ import tz.tante.rent.manager.clients.PaymentServiceClient;
 import tz.tante.rent.manager.enums.PaymentIntentStatus;
 import tz.tante.rent.manager.enums.TanteService;
 import tz.tante.rent.manager.enums.ViewingBookingStatus;
+import tz.tante.rent.manager.enums.ViewingOutcomeType;
 import tz.tante.rent.manager.enums.ViewingPaymentStatus;
 import tz.tante.rent.manager.messaging.models.NotificationDTO;
 import tz.tante.rent.manager.messaging.notification.NotificationService;
 import tz.tante.rent.manager.messaging.notification.enums.NotificationType;
 import tz.tante.rent.manager.models.dtos.ApiResponse;
 import tz.tante.rent.manager.models.dtos.requests.viewings.CreateViewingBookingDTO;
+import tz.tante.rent.manager.models.dtos.requests.viewings.RecordViewingOutcomeDTO;
 import tz.tante.rent.manager.models.dtos.responses.viewings.PaymentIntentDetailsDTO;
 import tz.tante.rent.manager.models.entities.RentalProfile;
 import tz.tante.rent.manager.models.entities.ViewingBooking;
+import tz.tante.rent.manager.models.entities.ViewingOutcome;
 import tz.tante.rent.manager.repositories.RentalProfileRepository;
 import tz.tante.rent.manager.repositories.ViewingBookingRepository;
 import tz.tante.rent.manager.repositories.ViewingOutcomeRepository;
@@ -62,8 +67,50 @@ class ViewingPaymentCallbackTest
       paymentServiceClient,
       "https://api.tante.tz/rent-manager",
       "https://tenant.tante.tz",
-      "https://landlord.tante.tz"
+      "https://landlord.tante.tz",
+      "https://listings.tante.tz/"
     );
+  }
+
+  @Test
+  void completedViewingNotifiesTenantOfLeaseApplication()
+  {
+    ViewingBooking booking = booking();
+    booking.setStatus(ViewingBookingStatus.CONFIRMED);
+    booking.setUnitId(4L);
+    booking.setRequesterPhoneNumber("+255711111111");
+    when(viewingBookingRepository.findById(1L)).thenReturn(Optional.of(booking));
+    when(viewingOutcomeRepository.save(any(ViewingOutcome.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(viewingBookingRepository.save(booking)).thenReturn(booking);
+
+    viewingService.recordOutcome(1L, new RecordViewingOutcomeDTO(ViewingOutcomeType.COMPLETED, null));
+
+    assertEquals(ViewingBookingStatus.CLOSED, booking.getStatus());
+    ArgumentCaptor<NotificationDTO> notification = ArgumentCaptor.forClass(NotificationDTO.class);
+    verify(notificationService).createPendingNotification(notification.capture());
+    assertEquals("+255711111111", notification.getValue().recipientPhoneNumber());
+    assertEquals(NotificationType.SMS, notification.getValue().type());
+    assertEquals(TanteService.VIEWING_BOOKING.name(), notification.getValue().title());
+    assertEquals("VB-123", notification.getValue().referenceId());
+    assertEquals(TanteService.VIEWING_BOOKING.name(), notification.getValue().referenceType());
+    assertTrue(notification.getValue().message().contains("apply for a lease"));
+    assertTrue(notification.getValue().message().contains("kuomba mkataba wa upangaji"));
+    assertTrue(notification.getValue().message().stripTrailing().endsWith("https://listings.tante.tz/units/4"));
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = ViewingOutcomeType.class, mode = EnumSource.Mode.EXCLUDE, names = "COMPLETED")
+  void otherViewingOutcomesDoNotSendLeaseApplicationNotification(ViewingOutcomeType outcome)
+  {
+    ViewingBooking booking = booking();
+    booking.setStatus(ViewingBookingStatus.CONFIRMED);
+    when(viewingBookingRepository.findById(1L)).thenReturn(Optional.of(booking));
+    when(viewingOutcomeRepository.save(any(ViewingOutcome.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(viewingBookingRepository.save(booking)).thenReturn(booking);
+
+    viewingService.recordOutcome(1L, new RecordViewingOutcomeDTO(outcome, null));
+
+    verify(notificationService, never()).createPendingNotification(any());
   }
 
   @Test
@@ -96,8 +143,8 @@ class ViewingPaymentCallbackTest
     assertTrue(tenant.message().contains("Click the link below to view its status and take action."));
     assertTrue(tenant.message().contains("Bonyeza kiungo hapa chini kuona hali yake na kuchukua hatua."));
     assertTrue(tenant.message().stripTrailing().endsWith("https://tenant.tante.tz"));
-    assertEquals("Viewing booking", landlord.title());
-    assertEquals("Viewing booking", tenant.title());
+    assertEquals(TanteService.VIEWING_BOOKING.name(), landlord.title());
+    assertEquals(TanteService.VIEWING_BOOKING.name(), tenant.title());
   }
 
   @Test
@@ -116,7 +163,7 @@ class ViewingPaymentCallbackTest
     assertEquals(ViewingPaymentStatus.NOT_REQUIRED, booking.getPaymentStatus());
     ArgumentCaptor<NotificationDTO> notification = ArgumentCaptor.forClass(NotificationDTO.class);
     verify(notificationService).createPendingNotification(notification.capture());
-    assertEquals("Viewing booking", notification.getValue().title());
+    assertEquals(TanteService.VIEWING_BOOKING.name(), notification.getValue().title());
     assertEquals(NotificationType.SMS, notification.getValue().type());
     assertEquals("+255711111111", notification.getValue().recipientPhoneNumber());
     assertEquals("VB-123", notification.getValue().referenceId());
@@ -187,7 +234,7 @@ class ViewingPaymentCallbackTest
     assertEquals("https://pay.tante.tz/vb-123", booking.getPaymentUrl());
     verify(notificationService).createPendingNotification(org.mockito.ArgumentMatchers.argThat(notification ->
       "+255711111111".equals(notification.recipientPhoneNumber())
-        && "Viewing booking".equals(notification.title())
+        && TanteService.VIEWING_BOOKING.name().equals(notification.title())
         && "VB-123".equals(notification.referenceId())
         && TanteService.VIEWING_BOOKING.name().equals(notification.referenceType())
         && notification.message().contains("https://pay.tante.tz/vb-123")
