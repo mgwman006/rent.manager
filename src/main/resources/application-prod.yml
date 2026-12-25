@@ -75,7 +75,7 @@ notification:
       beem:
         api:
           url: https://apisms.beem.africa/v1/send
-          username: ${BEEM_SMS_API_KEY}
-          password: ${BEEM_SMS_API_SECRET_KEY}
+          username: ${BEEM_SMS_API_KEY:}
+          password: ${BEEM_SMS_API_SECRET_KEY:}
           sender:
-            id: ${BEEM_SMS_API_SENDER_ID}
+            id: tante
