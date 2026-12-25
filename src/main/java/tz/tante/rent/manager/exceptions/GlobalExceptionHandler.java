@@ -37,6 +37,13 @@ public class GlobalExceptionHandler {
       .body(ApiResponse.failure(Constant.BUSINESS_EXCEPTION_MESSAGE,exception.getMessage(), HttpStatus.BAD_REQUEST.value()));
   }
 
+  @ExceptionHandler(PaymentServiceException.class)
+  public ResponseEntity<ApiResponse<Object>> handlePaymentService(PaymentServiceException exception)
+  {
+    return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+      .body(ApiResponse.failure(exception.getMessage(), HttpStatus.BAD_GATEWAY.value()));
+  }
+
   @ExceptionHandler(ResourceNotFoundException.class)
   public ResponseEntity<ApiResponse<Object>> handleNotFound(ResourceNotFoundException exception)
   {
