@@ -1,0 +1,82 @@
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/rent_manager
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  security:
+    oauth2:
+      client:
+        registration:
+          rent-manager:
+            client-secret: ${RENT_MANAGER_CLIENT_SECRET}
+        provider:
+          tante-auth:
+            issuer-uri: ${AUTH_ISSUER_URI}
+      resourceserver:
+        jwt:
+          issuer-uri: ${AUTH_ISSUER_URI}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+server:
+  port: 8083
+  address: 0.0.0.0
+
+app:
+  cors:
+    allowed-origins: "https://www.listings.tante.tz,http://localhost:4178,https://www.tenant.tante.tz,http://localhost:4176,https://www.landlord.tante.tz,http://localhost:8080,http://localhost:4173,http://192.168.1.81:4173,http://localhost:4173,http://localhost:4175,http://192.168.1.81:4175"
+  tenant:
+    base-url: http://localhost:4176
+    invitation-path: ${TENANT_INVITATION_PATH:/invitations}
+  landlord:
+    base-url: http://localhost:4175
+    invitation-path: ${LANDLORD_INVITATION_PATH:/rental-profile/invitations}
+  listings:
+    base-url: http://localhost:4178
+
+rent:
+  manager:
+    api:
+      base:
+        url: ${RENT_MANAGER_API_BASE_URL:http://localhost:8083}
+
+property:
+  manager:
+    base:
+      url: ${PROPERTY_MANAGER_BASE_URL}
+
+tante:
+  pay:
+    base:
+      url: ${TANTE_PAY_BASE_URL:http://localhost:8085}
+
+viewing:
+  booking:
+
+    hold-scan-ms: ${VIEWING_BOOKING_HOLD_SCAN_MS:60000}
+
+notification:
+  sms:
+    provider:
+      afrika-talking:
+        api:
+          sender:
+            id: ${AFRIKA_TALKING_SENDER_ID:tante}
+          url:
+            bulk: https://api.africastalking.com/version1/messaging/bulk
+          key: ${AFRIKA_TALKING_API_KEY}
+          username: ${AFRIKA_TALKING_USERNAME:notificationmanager}
+      beem:
+        api:
+          url: https://apisms.beem.africa/v1/send
+          username: ${BEEM_SMS_API_KEY:}
+          password: ${BEEM_SMS_API_SECRET_KEY:}
+          sender:
+            id: ${BEEM_SMS_API_SENDER_ID:}

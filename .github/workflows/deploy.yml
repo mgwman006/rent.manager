@@ -79,6 +79,7 @@ jobs:
             --name rent-manager \
             --restart always \
             -p 8083:8083 \
+            -e ENVIRONMENT=dev \
             -e DB_URL="$DB_URL" \
             -e DB_USERNAME="$DB_USERNAME" \
             -e DB_PASSWORD="$DB_PASSWORD" \

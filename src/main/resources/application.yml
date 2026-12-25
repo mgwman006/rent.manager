@@ -1,36 +1,19 @@
 spring:
   application:
     name: rent.manager
-  datasource:
-    url: ${DB_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+  profiles:
+    active: ${ENVIRONMENT:dev}
   sql:
     init:
       mode: never
   jpa:
     hibernate:
       ddl-auto: validate
-    show-sql: true
     properties:
       hibernate:
-        format_sql: true
         dialect: org.hibernate.dialect.MySQLDialect
         schema_update:
           unique_constraint_strategy: RECREATE_QUIETLY
-#  rabbitmq:
-#    host: localhost
-#    port: 5672
-#    username: tante
-#    password: tante_dev_2026
-#    listener:
-#      simple:
-#        retry:
-#          enabled: true
-#          max-attempts: 3
-#          initial-interval: 1000
-#          multiplier: 2.0
-#          max-interval: 5000
   security:
     oauth2:
       client:
@@ -38,26 +21,15 @@ spring:
           rent-manager:
             provider: tante-auth
             client-id: rent-manager
-            client-secret: ${RENT_MANAGER_CLIENT_SECRET}
             client-authentication-method: client_secret_basic
             authorization-grant-type: client_credentials
             scope:
               - property.read
               - property.write
 
-        provider:
-          tante-auth:
-            issuer-uri: ${AUTH_ISSUER_URI}
-      resourceserver:
-        jwt:
-          issuer-uri: ${AUTH_ISSUER_URI}
   graphql:
     websocket:
       path: /graphql
-  data:
-    redis:
-      host: localhost
-      port: 6379
   cache:
     type: redis
     redis:
@@ -68,63 +40,11 @@ spring:
 server:
   servlet:
     context-path: /rent-manager
-  port: 8083
-  address: 0.0.0.0
   forward-headers-strategy: framework
 
 app:
   cors:
-    allowed-origins: "https://www.listings.tante.tz,http://localhost:4178,https://www.tenant.tante.tz,http://localhost:4176,https://www.landlord.tante.tz,http://localhost:8080,http://localhost:4173,http://192.168.1.81:4173,http://localhost:4173,http://localhost:4175,http://192.168.1.81:4175"
     allowed-methods: "GET,POST,PUT,DELETE,OPTIONS,PATCH"
     allowed-headers: "Authorization,Content-Type,Accept,Origin"
     exposed-headers: "Authorization"
     allow-credentials: true
-  tenant:
-    base-url: ${TENANT_APP_BASE_URL:http://localhost:4176}
-    invitation-path: ${TENANT_INVITATION_PATH:/invitations}
-  landlord:
-    base-url: ${LANDLORD_APP_BASE_URL:http://localhost:4175}
-    invitation-path: ${LANDLORD_INVITATION_PATH:/rental-profile/invitations}
-  listings:
-    base-url: ${LISTINGS_APP_BASE_URL:https://www.listings.tante.tz}
-
-rent:
-  manager:
-    api:
-      base:
-        url: ${RENT_MANAGER_API_BASE_URL:http://localhost:8083}
-
-property:
-    manager:
-      base:
-        url: ${PROPERTY_MANAGER_BASE_URL}
-
-tante:
-  pay:
-    base:
-      url: ${TANTE_PAY_BASE_URL:http://localhost:8085}
-
-viewing:
-  booking:
-    hold-minutes: ${VIEWING_BOOKING_HOLD_MINUTES:15}
-    hold-scan-ms: ${VIEWING_BOOKING_HOLD_SCAN_MS:60000}
-
-notification:
-  sms:
-    provider:
-      afrika-talking:
-        api:
-          sender:
-            id: tante
-          url:
-            bulk: https://api.africastalking.com/version1/messaging/bulk
-          key: atsk_c09fe4415d92f0dfce03c9805ec5c49e49beed9c357d71334caebeb418d25c0638733520
-          username: notificationmanager
-      beem:
-        api:
-          url: ${BEEM_SMS_API_URL:https://apisms.beem.africa/v1/send}
-          username: ${BEEM_SMS_API_KEY:}
-          password: ${BEEM_SMS_API_SECRET_KEY:}
-          sender:
-            id: ${BEEM_SMS_API_SENDER_ID:}
-

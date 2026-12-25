@@ -9,6 +9,7 @@ import tz.tante.rent.manager.configs.security.FeignOAuth2Config;
 import tz.tante.rent.manager.models.dtos.ApiResponse;
 import tz.tante.rent.manager.models.dtos.requests.viewings.CreateGenericPaymentIntentDTO;
 import tz.tante.rent.manager.models.dtos.responses.viewings.PaymentIntentDetailsDTO;
+import tz.tante.rent.manager.models.dtos.responses.rentalprofiles.RentalProfileVirtualAccountDetailsDTO;
 
 @FeignClient(
   name = "tante-pay",
@@ -21,4 +22,8 @@ public interface PaymentServiceClient {
 
   @PostMapping("/v1/payments/intents")
   ApiResponse<PaymentIntentDetailsDTO> generatePaymentIntent(@RequestBody CreateGenericPaymentIntentDTO dto);
+
+  @PostMapping("/v1/virtual-accounts/rental-profile/{rentalProfileId}")
+  ApiResponse<RentalProfileVirtualAccountDetailsDTO> createRentalProfileVirtualAccount(
+    @PathVariable("rentalProfileId") Long rentalProfileId);
 }
