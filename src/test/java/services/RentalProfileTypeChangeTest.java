@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tz.tante.rent.manager.clients.PaymentServiceClient;
 import tz.tante.rent.manager.enums.RentalProfileType;
 import tz.tante.rent.manager.exceptions.TanteException;
 import tz.tante.rent.manager.models.dtos.requests.rentalprofiles.UpdateRentalProfileTypeDTO;
@@ -21,11 +22,12 @@ import static org.mockito.Mockito.when;
 class RentalProfileTypeChangeTest
 {
   @Mock private RentalProfileRepository rentalProfileRepository;
+  @Mock private PaymentServiceClient paymentServiceClient;
 
   @Test
   void upgradesIndividualToBusiness()
   {
-    RentalProfileService service = new RentalProfileService(rentalProfileRepository);
+    RentalProfileService service = new RentalProfileService(rentalProfileRepository, paymentServiceClient);
     RentalProfile profile = profile(1L, null, RentalProfileType.INDIVIDUAL);
     when(rentalProfileRepository.findById(1L)).thenReturn(Optional.of(profile));
     when(rentalProfileRepository.save(profile)).thenReturn(profile);
@@ -39,7 +41,7 @@ class RentalProfileTypeChangeTest
   @Test
   void downgradesEnterpriseToBusiness()
   {
-    RentalProfileService service = new RentalProfileService(rentalProfileRepository);
+    RentalProfileService service = new RentalProfileService(rentalProfileRepository, paymentServiceClient);
     RentalProfile profile = profile(1L, 99L, RentalProfileType.ENTERPRISE);
     when(rentalProfileRepository.findById(1L)).thenReturn(Optional.of(profile));
     when(rentalProfileRepository.save(profile)).thenReturn(profile);
@@ -53,7 +55,7 @@ class RentalProfileTypeChangeTest
   @Test
   void rejectsInvalidType()
   {
-    RentalProfileService service = new RentalProfileService(rentalProfileRepository);
+    RentalProfileService service = new RentalProfileService(rentalProfileRepository, paymentServiceClient);
     RentalProfile profile = profile(1L, null, RentalProfileType.INDIVIDUAL);
     when(rentalProfileRepository.findById(1L)).thenReturn(Optional.of(profile));
 
@@ -64,7 +66,7 @@ class RentalProfileTypeChangeTest
   @Test
   void downgradesOrganizationProfileToIndividual()
   {
-    RentalProfileService service = new RentalProfileService(rentalProfileRepository);
+    RentalProfileService service = new RentalProfileService(rentalProfileRepository, paymentServiceClient);
     RentalProfile profile = profile(1L, 99L, RentalProfileType.BUSINESS);
     when(rentalProfileRepository.findById(1L)).thenReturn(Optional.of(profile));
 

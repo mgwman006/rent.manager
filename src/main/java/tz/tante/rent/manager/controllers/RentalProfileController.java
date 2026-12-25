@@ -11,7 +11,9 @@ import org.springframework.web.bind.annotation.*;
 import tz.tante.rent.manager.models.dtos.ApiResponse;
 import tz.tante.rent.manager.models.dtos.requests.rentalprofiles.CreateRentalProfileDTO;
 import tz.tante.rent.manager.models.dtos.requests.rentalprofiles.UpdateRentalProfileTypeDTO;
+import tz.tante.rent.manager.models.dtos.requests.rentalprofiles.UpdateViewingServiceFeeDTO;
 import tz.tante.rent.manager.models.dtos.responses.rentalprofiles.RentalProfileDetailsDTO;
+import tz.tante.rent.manager.models.dtos.responses.rentalprofiles.RentalProfileVirtualAccountDetailsDTO;
 import tz.tante.rent.manager.services.RentalProfileService;
 
 import java.util.List;
@@ -50,6 +52,21 @@ public class RentalProfileController
     RentalProfileDetailsDTO rentalProfileDetailsDTO = rentalProfileService.getRentalProfile(rentalProfileId);
     return ResponseEntity.status(HttpStatus.OK)
       .body(ApiResponse.success(rentalProfileDetailsDTO, HttpStatus.OK.value()));
+  }
+
+  @PatchMapping("/{rentalProfileId}/viewing-service-fee")
+  public ResponseEntity<ApiResponse<RentalProfileDetailsDTO>> updateViewingServiceFee(
+    @PathVariable Long rentalProfileId, @Valid @RequestBody UpdateViewingServiceFeeDTO request)
+  {
+    return ResponseEntity.ok(ApiResponse.success(
+      rentalProfileService.updateViewingServiceFee(rentalProfileId, request), HttpStatus.OK.value()));
+  }
+
+  @PostMapping("/{rentalProfileId}/virtual-account")
+  public ResponseEntity<ApiResponse<RentalProfileVirtualAccountDetailsDTO>> createVirtualAccount(@PathVariable Long rentalProfileId)
+  {
+    return ResponseEntity.ok(ApiResponse.success(
+      rentalProfileService.createVirtualAccount(rentalProfileId), HttpStatus.OK.value()));
   }
 
   @GetMapping("/{userId}/{organizationId}")

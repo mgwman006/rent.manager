@@ -13,6 +13,7 @@ public record RentalProfileDetailsDTO(
   Long userId,
   Long organizationId,
   BigDecimal viewingServiceFee,
+  Long virtualAccountId,
   RentalProfileType type,
   RentReceivingAccountDetailsDTO rentReceivingAccount)
 {

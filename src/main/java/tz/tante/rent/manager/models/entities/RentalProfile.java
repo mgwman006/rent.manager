@@ -38,6 +38,9 @@ public class RentalProfile extends BaseEntity
   @Column(nullable = false, precision = 12, scale = 2)
   private BigDecimal viewingServiceFee;
 
+  @Column
+  private Long virtualAccountId;
+
   @OneToMany(mappedBy = "rentalProfile", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
   private Set<RentReceivingAccount> rentReceivingAccounts = new HashSet<>();
 
