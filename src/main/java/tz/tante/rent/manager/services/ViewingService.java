@@ -3,6 +3,7 @@ package tz.tante.rent.manager.services;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.util.UriUtils;
@@ -57,7 +58,6 @@ public class ViewingService
   private final ViewingOutcomeRepository viewingOutcomeRepository;
   private final RentalProfileRepository rentalProfileRepository;
   private final NotificationService notificationService;
-  private final ViewingRefundNotifier viewingRefundNotifier;
   private final PaymentServiceClient paymentServiceClient;
   private final String publicBaseUrl;
   private final String tenantAppBaseUrl;
@@ -70,7 +70,6 @@ public class ViewingService
     ViewingOutcomeRepository viewingOutcomeRepository,
     RentalProfileRepository rentalProfileRepository,
     NotificationService notificationService,
-    ViewingRefundNotifier viewingRefundNotifier,
     PaymentServiceClient paymentServiceClient,
     @Value("${rent.manager.api.base.url:http://localhost:8083}") String publicBaseUrl,
     @Value("${app.tenant.base-url}") String tenantAppBaseUrl,
@@ -82,7 +81,6 @@ public class ViewingService
     this.viewingOutcomeRepository = viewingOutcomeRepository;
     this.rentalProfileRepository = rentalProfileRepository;
     this.notificationService = notificationService;
-    this.viewingRefundNotifier = viewingRefundNotifier;
     this.paymentServiceClient = paymentServiceClient;
     this.publicBaseUrl = publicBaseUrl;
     this.tenantAppBaseUrl = tenantAppBaseUrl;
@@ -254,6 +252,7 @@ public class ViewingService
     booking.setPaymentStatus(ViewingPaymentStatus.FAILED);
   }
 
+  @Scheduled(fixedDelayString = "${viewing.booking.hold-scan-ms:60000}")
   @Transactional
   public int expireStaleDrafts()
   {
@@ -350,7 +349,6 @@ public class ViewingService
     }
 
     booking.setStatus(ViewingBookingStatus.REJECTED);
-    requestRefundIfPaid(booking, "Viewing booking rejected by the agent");
     return toBookingDetails(viewingBookingRepository.save(booking));
   }
 
@@ -420,7 +418,14 @@ public class ViewingService
   {
     if (booking.getPaymentStatus() == ViewingPaymentStatus.PAID)
     {
-      viewingRefundNotifier.requestRefund(booking.getReference(), reason);
+      try
+      {
+        paymentServiceClient.requestRefund(booking.getReference(), reason);
+      }
+      catch (Exception exception)
+      {
+        log.error("Could not request refund for booking {}: {}", booking.getReference(), exception.getMessage());
+      }
     }
   }
 

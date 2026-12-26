@@ -29,7 +29,6 @@ import tz.tante.rent.manager.models.entities.ViewingOutcome;
 import tz.tante.rent.manager.repositories.RentalProfileRepository;
 import tz.tante.rent.manager.repositories.ViewingBookingRepository;
 import tz.tante.rent.manager.repositories.ViewingOutcomeRepository;
-import tz.tante.rent.manager.services.ViewingRefundNotifier;
 import tz.tante.rent.manager.services.ViewingService;
 
 import java.math.BigDecimal;
@@ -53,7 +52,6 @@ class ViewingPaymentCallbackTest
   @Mock private ViewingOutcomeRepository viewingOutcomeRepository;
   @Mock private RentalProfileRepository rentalProfileRepository;
   @Mock private NotificationService notificationService;
-  @Mock private ViewingRefundNotifier viewingRefundNotifier;
   @Mock private PaymentServiceClient paymentServiceClient;
 
   private ViewingService viewingService;
@@ -66,7 +64,6 @@ class ViewingPaymentCallbackTest
       viewingOutcomeRepository,
       rentalProfileRepository,
       notificationService,
-      viewingRefundNotifier,
       paymentServiceClient,
       "https://api.tante.tz/rent-manager",
       "https://tenant.tante.tz",
@@ -185,8 +182,7 @@ class ViewingPaymentCallbackTest
   void freeBookingLinkEncodesReferenceAndPreservesBaseUrl(String baseUrl, String expectedUrl)
   {
     viewingService = new ViewingService(
-      viewingBookingRepository, viewingOutcomeRepository, rentalProfileRepository, notificationService,
-      viewingRefundNotifier, paymentServiceClient, "https://api.tante.tz", baseUrl,
+      viewingBookingRepository, viewingOutcomeRepository, rentalProfileRepository, notificationService, paymentServiceClient, "https://api.tante.tz", baseUrl,
       "https://landlord.tante.tz", "https://listings.tante.tz", 60L
     );
     ViewingBooking booking = booking();
