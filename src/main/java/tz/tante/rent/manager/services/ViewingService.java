@@ -63,6 +63,7 @@ public class ViewingService
   private final String tenantAppBaseUrl;
   private final String landlordAppBaseUrl;
   private final String listingsAppBaseUrl;
+  private final Long paymentIntentExpiryMinutes;
 
   public ViewingService(
     ViewingBookingRepository viewingBookingRepository,
@@ -74,7 +75,8 @@ public class ViewingService
     @Value("${rent.manager.api.base.url:http://localhost:8083}") String publicBaseUrl,
     @Value("${app.tenant.base-url}") String tenantAppBaseUrl,
     @Value("${app.landlord.base-url}") String landlordAppBaseUrl,
-    @Value("${app.listings.base-url}") String listingsAppBaseUrl
+    @Value("${app.listings.base-url}") String listingsAppBaseUrl,
+    @Value("${payment.intent.viewing-expiry-minutes}") Long paymentIntentExpiryMinutes
   ) {
     this.viewingBookingRepository = viewingBookingRepository;
     this.viewingOutcomeRepository = viewingOutcomeRepository;
@@ -86,6 +88,7 @@ public class ViewingService
     this.tenantAppBaseUrl = tenantAppBaseUrl;
     this.landlordAppBaseUrl = landlordAppBaseUrl;
     this.listingsAppBaseUrl = listingsAppBaseUrl;
+    this.paymentIntentExpiryMinutes = paymentIntentExpiryMinutes;
   }
 
   @Transactional
@@ -448,12 +451,12 @@ public class ViewingService
     {
       ApiResponse<PaymentIntentDetailsDTO> response = paymentServiceClient.generatePaymentIntent(
         new CreateGenericPaymentIntentDTO(
-          booking.getRequesterUserAccountId(),
           booking.getServiceFee(),
           "TZS",
           TanteService.VIEWING_BOOKING,
           booking.getReference(),
-          generateCallbackUrl()
+          generateCallbackUrl(),
+          paymentIntentExpiryMinutes
         )
       );
       intent = unwrapResponse(response);

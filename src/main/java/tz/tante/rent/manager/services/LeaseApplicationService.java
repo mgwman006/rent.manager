@@ -45,13 +45,15 @@ public class LeaseApplicationService
   private final PaymentServiceClient paymentServiceClient;
   private final NotificationService notificationService;
   private final String publicBaseUrl;
+  private final Long paymentIntentExpiryMinutes;
 
   public LeaseApplicationService(
     LeaseApplicationRepository applicationRepository,
     PropertyManagerClient propertyManagerClient,
     PaymentServiceClient paymentServiceClient,
     NotificationService notificationService,
-    @Value("${rent.manager.api.base.url:http://localhost:8083}") String publicBaseUrl
+    @Value("${rent.manager.api.base.url:http://localhost:8083}") String publicBaseUrl,
+    @Value("${payment.intent.lease-application-expiry-minutes}") Long paymentIntentExpiryMinutes
   )
   {
     this.applicationRepository = applicationRepository;
@@ -59,6 +61,7 @@ public class LeaseApplicationService
     this.paymentServiceClient = paymentServiceClient;
     this.notificationService = notificationService;
     this.publicBaseUrl = publicBaseUrl;
+    this.paymentIntentExpiryMinutes = paymentIntentExpiryMinutes;
   }
 
   @Transactional
@@ -205,12 +208,12 @@ public class LeaseApplicationService
   {
     ApiResponse<PaymentIntentDetailsDTO> response = paymentServiceClient.generatePaymentIntent(
       new CreateGenericPaymentIntentDTO(
-        application.getRequesterUserAccountId(),
         application.getCommissionFee(),
         "TZS",
         TanteService.LEASE_APPLICATION,
         application.getReference(),
-        publicBaseUrl + "/rent-manager/v1/lease-applications/payment/callback"
+        publicBaseUrl + "/rent-manager/v1/lease-applications/payment/callback",
+        paymentIntentExpiryMinutes
       )
     );
     if (response == null || !response.isSuccess() || response.getData() == null)

@@ -71,7 +71,8 @@ class ViewingPaymentCallbackTest
       "https://api.tante.tz/rent-manager",
       "https://tenant.tante.tz",
       "https://landlord.tante.tz",
-      "https://listings.tante.tz/"
+      "https://listings.tante.tz/",
+      60L
     );
   }
 
@@ -186,7 +187,7 @@ class ViewingPaymentCallbackTest
     viewingService = new ViewingService(
       viewingBookingRepository, viewingOutcomeRepository, rentalProfileRepository, notificationService,
       viewingRefundNotifier, paymentServiceClient, "https://api.tante.tz", baseUrl,
-      "https://landlord.tante.tz", "https://listings.tante.tz"
+      "https://landlord.tante.tz", "https://listings.tante.tz", 60L
     );
     ViewingBooking booking = booking();
     booking.setReference("VB /?#+%;é");

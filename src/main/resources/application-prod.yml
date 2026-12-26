@@ -61,6 +61,12 @@ viewing:
   booking:
 
     hold-scan-ms: 60000
+
+payment:
+  intent:
+    lease-application-expiry-minutes: 10080
+    viewing-expiry-minutes: 10080
+
 notification:
   sms:
     provider:
