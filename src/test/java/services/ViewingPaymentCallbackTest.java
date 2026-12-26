@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.Arguments;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -34,6 +36,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -142,7 +145,8 @@ class ViewingPaymentCallbackTest
     assertTrue(tenant.message().contains("Booking yako ya kuangalia nyumba"));
     assertTrue(tenant.message().contains("Click the link below to view its status and take action."));
     assertTrue(tenant.message().contains("Bonyeza kiungo hapa chini kuona hali yake na kuchukua hatua."));
-    assertTrue(tenant.message().stripTrailing().endsWith("https://tenant.tante.tz"));
+    assertTrue(tenant.message().stripTrailing().endsWith("https://tenant.tante.tz/viewings/" + tenant.referenceId()));
+    assertEquals(landlord.referenceId(), tenant.referenceId());
     assertEquals(TanteService.VIEWING_BOOKING.name(), landlord.title());
     assertEquals(TanteService.VIEWING_BOOKING.name(), tenant.title());
   }
@@ -171,8 +175,46 @@ class ViewingPaymentCallbackTest
     assertTrue(notification.getValue().message().contains("booking is confirmed"));
     assertTrue(notification.getValue().message().contains("No payment is required"));
     assertTrue(notification.getValue().message().contains("Hakuna malipo yanayohitajika"));
-    assertTrue(notification.getValue().message().stripTrailing().endsWith("https://tenant.tante.tz"));
+    assertTrue(notification.getValue().message().stripTrailing().endsWith("https://tenant.tante.tz/viewings/VB-123"));
     verify(paymentServiceClient, never()).generatePaymentIntent(any());
+  }
+
+  @ParameterizedTest
+  @MethodSource("tenantBaseUrls")
+  void freeBookingLinkEncodesReferenceAndPreservesBaseUrl(String baseUrl, String expectedUrl)
+  {
+    viewingService = new ViewingService(
+      viewingBookingRepository, viewingOutcomeRepository, rentalProfileRepository, notificationService,
+      viewingRefundNotifier, paymentServiceClient, "https://api.tante.tz", baseUrl,
+      "https://landlord.tante.tz", "https://listings.tante.tz"
+    );
+    ViewingBooking booking = booking();
+    booking.setReference("VB /?#+%;é");
+    booking.setStatus(ViewingBookingStatus.DRAFT);
+    booking.setServiceFee(BigDecimal.ZERO);
+    when(viewingBookingRepository.findById(1L)).thenReturn(Optional.of(booking));
+    when(viewingBookingRepository.save(booking)).thenReturn(booking);
+
+    viewingService.approveBooking(1L);
+
+    ArgumentCaptor<NotificationDTO> notification = ArgumentCaptor.forClass(NotificationDTO.class);
+    verify(notificationService).createPendingNotification(notification.capture());
+    assertTrue(notification.getValue().message().stripTrailing().endsWith(expectedUrl));
+    assertEquals("VB /?#+%;é", notification.getValue().referenceId());
+  }
+
+  private static Stream<Arguments> tenantBaseUrls()
+  {
+    String reference = "VB%20%2F%3F%23%2B%25%3B%C3%A9";
+    return Stream.of(
+      Arguments.of("https://tenant.tante.tz", "https://tenant.tante.tz/viewings/" + reference),
+      Arguments.of("https://tenant.tante.tz/", "https://tenant.tante.tz/viewings/" + reference),
+      Arguments.of("https://tenant.tante.tz/app", "https://tenant.tante.tz/app/viewings/" + reference),
+      Arguments.of("https://tenant.tante.tz/app/?source=a%2Fb#section",
+        "https://tenant.tante.tz/app/viewings/" + reference + "?source=a%2Fb#section"),
+      Arguments.of("https://tenant.tante.tz/a%20b?source=x+y",
+        "https://tenant.tante.tz/a%20b/viewings/" + reference + "?source=x+y")
+    );
   }
 
   @Test

@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.util.UriUtils;
 import tz.tante.rent.manager.clients.PaymentServiceClient;
 import tz.tante.rent.manager.enums.TanteService;
 import tz.tante.rent.manager.enums.ViewingBookingStatus;
@@ -31,6 +32,8 @@ import tz.tante.rent.manager.repositories.ViewingBookingRepository;
 import tz.tante.rent.manager.repositories.ViewingOutcomeRepository;
 
 import java.math.BigDecimal;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Comparator;
@@ -142,7 +145,7 @@ public class ViewingService
       Booking yako ya kuangalia nyumba imetumwa na inasubiri uthibitisho wa wakala. Bonyeza kiungo hapa chini kuona hali yake na kuchukua hatua.
 
       %s
-      """.formatted(tenantAppBaseUrl);
+      """.formatted(bookingDetailsUrl(savedBooking));
     notificationService.createPendingNotification(createViewingBookingNotification(
       rentalProfile.getPhoneNumber(), landlordMessage, savedBooking
     ));
@@ -216,6 +219,14 @@ public class ViewingService
       booking.getReference(),
       TanteService.VIEWING_BOOKING.name()
     );
+  }
+
+  private String bookingDetailsUrl(ViewingBooking booking)
+  {
+    return UriComponentsBuilder.fromUri(URI.create(tenantAppBaseUrl))
+      .pathSegment("viewings", UriUtils.encode(booking.getReference(), StandardCharsets.UTF_8))
+      .build(true)
+      .toUriString();
   }
 
   private void applyPaymentSucceeded(ViewingBooking booking)
@@ -301,7 +312,7 @@ public class ViewingService
         Booking yako ya kuangalia nyumba imethibitishwa. Hakuna malipo yanayohitajika. Bonyeza kiungo hapa chini kwa maelezo zaidi.
 
         %s
-        """.formatted(tenantAppBaseUrl);
+        """.formatted(bookingDetailsUrl(booking));
     }
     else
     {
