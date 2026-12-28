@@ -31,11 +31,15 @@ jobs:
       - name: Log in to Docker (local build only)
         run: echo "Building Docker image..."
 
+      - name: Read application version
+        id: app-version
+        run: echo "value=$(mvn -q help:evaluate -Dexpression=project.version -DforceStdout)" >> "$GITHUB_OUTPUT"
+
       - name: Build Docker image
-        run: docker buildx build --platform linux/amd64 -t rent-manager:dev --load .
+        run: docker buildx build --platform linux/amd64 -t rent-manager:${{ steps.app-version.outputs.value }} --load .
 
       - name: Save Docker image as tar
-        run: docker save rent-manager:dev | gzip > rent-manager.tar.gz
+        run: docker save rent-manager:${{ steps.app-version.outputs.value }} | gzip > rent-manager.tar.gz
 
       - name: Copy image to EC2
         uses: appleboy/scp-action@v1
@@ -88,7 +92,7 @@ jobs:
             -e TANTE_PAY_BASE_URL="$TANTE_PAY_BASE_URL" \
             -e RENT_MANAGER_PUBLIC_BASE_URL="$RENT_MANAGER_PUBLIC_BASE_URL" \
             -e LISTINGS_APP_BASE_URL="$LISTINGS_APP_BASE_URL" \
-            rent-manager:dev
+            rent-manager:${{ steps.app-version.outputs.value }}
 
           EOF
 
