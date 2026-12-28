@@ -49,7 +49,7 @@ public class ViewingBooking extends BaseEntity {
   @Column(nullable = false)
   private BigDecimal fee;
 
-  @Column(nullable = false)
+  @Column
   private BigDecimal settlementFee;
 
   @Enumerated(EnumType.STRING)
