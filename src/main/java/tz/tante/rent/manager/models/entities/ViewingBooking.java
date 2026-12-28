@@ -35,6 +35,8 @@ public class ViewingBooking extends BaseEntity {
   @Column(nullable = false)
   private LocalDateTime endTime;
 
+  private LocalDateTime settledAt;
+
   @Column(nullable = false)
   private Long requesterUserAccountId;
 
@@ -45,7 +47,10 @@ public class ViewingBooking extends BaseEntity {
   private ViewingBookingStatus status = ViewingBookingStatus.DRAFT;
 
   @Column(nullable = false)
-  private BigDecimal serviceFee;
+  private BigDecimal fee;
+
+  @Column(nullable = false)
+  private BigDecimal settlementFee;
 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 24)
@@ -69,7 +74,8 @@ public class ViewingBooking extends BaseEntity {
   public void setOutcome(ViewingOutcome outcome)
   {
     this.outcome = outcome;
-    if (outcome != null) {
+    if (outcome != null)
+    {
       outcome.setBooking(this);
     }
   }
