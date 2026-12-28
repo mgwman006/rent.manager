@@ -13,7 +13,7 @@ FROM eclipse-temurin:21-jre
 
 WORKDIR /app
 
-COPY --from=builder /app/target/rent-manager-*.jar app.jar
+COPY --from=builder /app/target/rent.manager-*.jar app.jar
 
 EXPOSE 8083
 
