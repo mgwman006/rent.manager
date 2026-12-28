@@ -8,5 +8,6 @@ public enum ViewingBookingStatus {
   CANCELLED,
   CLOSED,
   EXPIRED,
-  RESCHEDULED
+  RESCHEDULED,
+  SETTLED
 }

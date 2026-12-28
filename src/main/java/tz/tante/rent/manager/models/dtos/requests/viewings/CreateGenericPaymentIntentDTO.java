@@ -4,11 +4,11 @@ import tz.tante.rent.manager.enums.TanteService;
 import java.math.BigDecimal;
 
 public record CreateGenericPaymentIntentDTO(
-  Long userAccountId,
   BigDecimal amount,
   String currency,
   TanteService service,
   String serviceReferenceNumber,
-  String callbackUrl
+  String callbackUrl,
+  Long expiryMinutes
 ) {
 }

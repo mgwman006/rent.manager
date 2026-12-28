@@ -1,25 +1,24 @@
 package tz.tante.rent.manager.services;
 
+import feign.FeignException;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataAccessException;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.TransactionException;
 import org.springframework.web.util.UriComponentsBuilder;
-import tz.tante.rent.manager.clients.PaymentServiceClient;
-import tz.tante.rent.manager.enums.TanteService;
-import tz.tante.rent.manager.enums.ViewingBookingStatus;
-import tz.tante.rent.manager.enums.ViewingOutcomeType;
-import tz.tante.rent.manager.enums.ViewingPaymentStatus;
+import org.springframework.web.util.UriUtils;
+import tz.tante.rent.manager.enums.*;
+import tz.tante.rent.manager.exceptions.PaymentServiceException;
 import tz.tante.rent.manager.exceptions.ResourceNotFoundException;
 import tz.tante.rent.manager.exceptions.TanteException;
 import tz.tante.rent.manager.messaging.models.NotificationDTO;
 import tz.tante.rent.manager.messaging.notification.NotificationService;
 import tz.tante.rent.manager.messaging.notification.enums.NotificationType;
-import tz.tante.rent.manager.models.dtos.ApiResponse;
-import tz.tante.rent.manager.models.dtos.requests.viewings.CreateGenericPaymentIntentDTO;
-import tz.tante.rent.manager.models.dtos.requests.viewings.CreateViewingBookingDTO;
-import tz.tante.rent.manager.models.dtos.requests.viewings.RecordViewingOutcomeDTO;
-import tz.tante.rent.manager.models.dtos.requests.viewings.UpdateViewingPaymentStatusDTO;
+import tz.tante.rent.manager.models.dtos.requests.viewings.*;
+import tz.tante.rent.manager.models.dtos.responses.rentalprofiles.RentalProfileVirtualAccountDetailsDTO;
 import tz.tante.rent.manager.models.dtos.responses.viewings.PaymentIntentDetailsDTO;
 import tz.tante.rent.manager.models.dtos.responses.viewings.ViewingBookingDetailsDTO;
 import tz.tante.rent.manager.models.dtos.responses.viewings.ViewingOutcomeDetailsDTO;
@@ -29,14 +28,19 @@ import tz.tante.rent.manager.models.entities.ViewingOutcome;
 import tz.tante.rent.manager.repositories.RentalProfileRepository;
 import tz.tante.rent.manager.repositories.ViewingBookingRepository;
 import tz.tante.rent.manager.repositories.ViewingOutcomeRepository;
+import tz.tante.rent.manager.services.tantepay.TantePayService;
 
 import java.math.BigDecimal;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+
+import static java.time.ZoneOffset.UTC;
 
 @Service
 @Slf4j
@@ -49,40 +53,40 @@ public class ViewingService
   private static final Set<ViewingBookingStatus> AGENT_HIDDEN_STATUSES = Set.of(
     ViewingBookingStatus.EXPIRED
   );
+  private static final BigDecimal TRANSACTION_FEE_RATE = new BigDecimal("0.10");
 
+  private final TantePayService tantePayService;
   private final ViewingBookingRepository viewingBookingRepository;
   private final ViewingOutcomeRepository viewingOutcomeRepository;
   private final RentalProfileRepository rentalProfileRepository;
   private final NotificationService notificationService;
-  private final ViewingRefundNotifier viewingRefundNotifier;
-  private final PaymentServiceClient paymentServiceClient;
   private final String publicBaseUrl;
   private final String tenantAppBaseUrl;
   private final String landlordAppBaseUrl;
   private final String listingsAppBaseUrl;
+  private final Long paymentIntentExpiryMinutes;
 
   public ViewingService(
-    ViewingBookingRepository viewingBookingRepository,
+    TantePayService tantePayService, ViewingBookingRepository viewingBookingRepository,
     ViewingOutcomeRepository viewingOutcomeRepository,
     RentalProfileRepository rentalProfileRepository,
     NotificationService notificationService,
-    ViewingRefundNotifier viewingRefundNotifier,
-    PaymentServiceClient paymentServiceClient,
     @Value("${rent.manager.api.base.url:http://localhost:8083}") String publicBaseUrl,
     @Value("${app.tenant.base-url}") String tenantAppBaseUrl,
     @Value("${app.landlord.base-url}") String landlordAppBaseUrl,
-    @Value("${app.listings.base-url}") String listingsAppBaseUrl
+    @Value("${app.listings.base-url}") String listingsAppBaseUrl,
+    @Value("${payment.intent.viewing-expiry-minutes}") Long paymentIntentExpiryMinutes
   ) {
+    this.tantePayService = tantePayService;
     this.viewingBookingRepository = viewingBookingRepository;
     this.viewingOutcomeRepository = viewingOutcomeRepository;
     this.rentalProfileRepository = rentalProfileRepository;
     this.notificationService = notificationService;
-    this.viewingRefundNotifier = viewingRefundNotifier;
-    this.paymentServiceClient = paymentServiceClient;
     this.publicBaseUrl = publicBaseUrl;
     this.tenantAppBaseUrl = tenantAppBaseUrl;
     this.landlordAppBaseUrl = landlordAppBaseUrl;
     this.listingsAppBaseUrl = listingsAppBaseUrl;
+    this.paymentIntentExpiryMinutes = paymentIntentExpiryMinutes;
   }
 
   @Transactional
@@ -113,7 +117,7 @@ public class ViewingService
     booking.setStartTime(request.startTime());
     booking.setEndTime(request.endTime());
     booking.setRequesterUserAccountId(request.requesterUserAccountId());
-    booking.setServiceFee(request.serviceFee());
+    booking.setFee(request.serviceFee());
     booking.setRequesterPhoneNumber(request.requesterPhoneNumber());
     booking.setNotes(request.notes());
     booking.setStatus(ViewingBookingStatus.DRAFT);
@@ -142,7 +146,7 @@ public class ViewingService
       Booking yako ya kuangalia nyumba imetumwa na inasubiri uthibitisho wa wakala. Bonyeza kiungo hapa chini kuona hali yake na kuchukua hatua.
 
       %s
-      """.formatted(tenantAppBaseUrl);
+      """.formatted(bookingDetailsUrl(savedBooking));
     notificationService.createPendingNotification(createViewingBookingNotification(
       rentalProfile.getPhoneNumber(), landlordMessage, savedBooking
     ));
@@ -218,6 +222,14 @@ public class ViewingService
     );
   }
 
+  private String bookingDetailsUrl(ViewingBooking booking)
+  {
+    return UriComponentsBuilder.fromUri(URI.create(tenantAppBaseUrl))
+      .pathSegment("viewings", UriUtils.encode(booking.getReference(), StandardCharsets.UTF_8))
+      .build(true)
+      .toUriString();
+  }
+
   private void applyPaymentSucceeded(ViewingBooking booking)
   {
     if (booking.getStatus() != ViewingBookingStatus.PENDING)
@@ -240,6 +252,7 @@ public class ViewingService
     booking.setPaymentStatus(ViewingPaymentStatus.FAILED);
   }
 
+  @Scheduled(fixedDelayString = "${viewing.booking.hold-scan-ms:60000}")
   @Transactional
   public int expireStaleDrafts()
   {
@@ -291,7 +304,7 @@ public class ViewingService
       throw new TanteException("Only viewing bookings awaiting agent confirmation can be approved.");
     }
 
-    if (booking.getServiceFee().compareTo(BigDecimal.ZERO) == 0)
+    if (booking.getFee().compareTo(BigDecimal.ZERO) == 0)
     {
       booking.setPaymentStatus(ViewingPaymentStatus.NOT_REQUIRED);
       booking.setStatus(ViewingBookingStatus.CONFIRMED);
@@ -301,11 +314,11 @@ public class ViewingService
         Booking yako ya kuangalia nyumba imethibitishwa. Hakuna malipo yanayohitajika. Bonyeza kiungo hapa chini kwa maelezo zaidi.
 
         %s
-        """.formatted(tenantAppBaseUrl);
+        """.formatted(bookingDetailsUrl(booking));
     }
     else
     {
-      PaymentIntentDetailsDTO paymentIntentDetails = generatePaymentIntent(booking);
+      PaymentIntentDetailsDTO paymentIntentDetails = tantePayService.generatePaymentIntent(booking, generateCallbackUrl(), paymentIntentExpiryMinutes);
       booking.setPaymentStatus(ViewingPaymentStatus.AWAITING_PAYMENT);
       booking.setStatus(ViewingBookingStatus.PENDING);
       booking.setHoldExpiresAt(paymentIntentDetails.expiresAt());
@@ -336,7 +349,6 @@ public class ViewingService
     }
 
     booking.setStatus(ViewingBookingStatus.REJECTED);
-    requestRefundIfPaid(booking, "Viewing booking rejected by the agent");
     return toBookingDetails(viewingBookingRepository.save(booking));
   }
 
@@ -351,7 +363,7 @@ public class ViewingService
     }
 
     booking.setStatus(ViewingBookingStatus.CANCELLED);
-    requestRefundIfPaid(booking, "Viewing booking cancelled");
+    tantePayService.requestRefundIfPaid(booking, "Viewing booking cancelled");
     return toBookingDetails(viewingBookingRepository.save(booking));
   }
 
@@ -382,7 +394,7 @@ public class ViewingService
     booking.setOutcome(viewingOutcome);
     if (booking.getStatus() == ViewingBookingStatus.CANCELLED)
     {
-      requestRefundIfPaid(booking, "Viewing outcome: " + request.outcome());
+      tantePayService.requestRefundIfPaid(booking, "Viewing outcome: " + request.outcome());
     }
     ViewingBooking savedBooking = viewingBookingRepository.save(booking);
     if (request.outcome() == ViewingOutcomeType.COMPLETED)
@@ -400,14 +412,6 @@ public class ViewingService
       ));
     }
     return toBookingDetails(savedBooking);
-  }
-
-  private void requestRefundIfPaid(ViewingBooking booking, String reason)
-  {
-    if (booking.getPaymentStatus() == ViewingPaymentStatus.PAID)
-    {
-      viewingRefundNotifier.requestRefund(booking.getReference(), reason);
-    }
   }
 
   private ViewingBooking findBooking(Long bookingId)
@@ -430,44 +434,9 @@ public class ViewingService
       .anyMatch(booking -> startTime.isBefore(booking.getEndTime()) && endTime.isAfter(booking.getStartTime()));
   }
 
-  private PaymentIntentDetailsDTO generatePaymentIntent(ViewingBooking booking)
-  {
-    PaymentIntentDetailsDTO intent = null;
-    try
-    {
-      ApiResponse<PaymentIntentDetailsDTO> response = paymentServiceClient.generatePaymentIntent(
-        new CreateGenericPaymentIntentDTO(
-          booking.getRequesterUserAccountId(),
-          booking.getServiceFee(),
-          "TZS",
-          TanteService.VIEWING_BOOKING,
-          booking.getReference(),
-          generateCallbackUrl()
-        )
-      );
-      intent = unwrapResponse(response);
-    }
-    catch (Exception ex)
-    {
-      log.warn("Unable to fetch tantepay payment URL for booking {}: {}", booking.getReference(), ex.getMessage());
-    }
-    return intent;
-  }
-
   private String generateCallbackUrl()
   {
     return publicBaseUrl +"/rent-manager"+ "/v1/viewings/payment/callback";
-  }
-
-
-  private <T> T unwrapResponse(ApiResponse<T> response)
-  {
-    if (response == null || !response.isSuccess() || response.getData() == null)
-    {
-      String message = response != null && response.getMessage() != null ? response.getMessage() : "Unable to process response.";
-      throw new TanteException(message);
-    }
-    return response.getData();
   }
 
   private boolean holdsTheSlot(ViewingBooking booking, LocalDateTime now)
@@ -508,7 +477,7 @@ public class ViewingService
       booking.getEndTime(),
       booking.getRequesterUserAccountId(),
       booking.getStatus(),
-      booking.getServiceFee(),
+      booking.getFee(),
       booking.getPaymentStatus(),
       booking.getPaymentUpdatedAt(),
       booking.getHoldExpiresAt(),
@@ -516,5 +485,44 @@ public class ViewingService
       booking.getNotes(),
       outcome
     );
+  }
+
+  @Scheduled(fixedDelayString = "${viewing.settlement.scan-ms:60000}")
+  public void settleCompletedViewings()
+  {
+
+    List<ViewingBooking> bookings = viewingBookingRepository.findByStatus(ViewingBookingStatus.CLOSED);
+    for (ViewingBooking booking : bookings)
+    {
+      try
+      {
+        BigDecimal settlementAmount = calculateSettlementAmount(booking.getFee());
+        if (settlementAmount.signum() > 0)
+        {
+          Long rentalProfileId = booking.getRentalProfile().getId();
+          RentalProfileVirtualAccountDetailsDTO virtualAccount = tantePayService.getRentalProfileVirtualAccount(rentalProfileId);
+
+          if (virtualAccount != null)
+          {
+            VirtualAccountTransactionDTO creditRequest = new VirtualAccountTransactionDTO(settlementAmount, Currency.TZS, VirtualAccountEntryType.CREDIT);
+            tantePayService.creditRentalProfileVirtualAccount(virtualAccount.id(), rentalProfileId, booking.getReference(), creditRequest);
+          }
+        }
+        booking.setStatus(ViewingBookingStatus.SETTLED);
+        booking.setSettlementFee(settlementAmount);
+        booking.setSettledAt(java.time.LocalDateTime.now(UTC));
+        viewingBookingRepository.save(booking);
+      }
+      catch (PaymentServiceException | FeignException | DataAccessException | TransactionException exception)
+      {
+        log.error("Error settling viewing booking with ID {}: {}", booking.getId(), exception.getMessage(), exception);
+      }
+    }
+  }
+
+  static BigDecimal calculateSettlementAmount(BigDecimal serviceFee)
+  {
+    BigDecimal fee = serviceFee.multiply(TRANSACTION_FEE_RATE);
+    return serviceFee.subtract(fee);
   }
 }
