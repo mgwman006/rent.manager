@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import tz.tante.rent.manager.enums.RentalProfileType;
+import tz.tante.rent.manager.enums.SubscriptionPackage;
 
 import java.math.BigDecimal;
 import java.util.HashSet;
@@ -15,7 +16,10 @@ import java.util.Set;
 @NoArgsConstructor
 @Entity
 @Table(name = "rental_profiles")
-public class RentalProfile extends BaseEntity
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "profile_subtype", discriminatorType = DiscriminatorType.STRING, length = 20)
+@DiscriminatorValue("PROFILE")
+public abstract class RentalProfile extends BaseEntity
 {
   private String name;
 
@@ -33,7 +37,7 @@ public class RentalProfile extends BaseEntity
 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 50)
-  private RentalProfileType type;
+  private SubscriptionPackage subscriptionPackage = SubscriptionPackage.INDIVIDUAL;
 
   @Column(nullable = false, precision = 12, scale = 2)
   private BigDecimal viewingServiceFee;
@@ -49,6 +53,9 @@ public class RentalProfile extends BaseEntity
 
   @OneToMany(mappedBy = "rentalProfile", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
   private Set<ViewingBooking> viewingBookings = new HashSet<>();
+
+  @Transient
+  public abstract RentalProfileType getRentalProfileType();
 
   public void addRentReceivingAccount(RentReceivingAccount rentReceivingAccount)
   {
