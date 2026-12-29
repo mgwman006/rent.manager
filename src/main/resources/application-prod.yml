@@ -31,7 +31,7 @@ server:
 
 app:
   cors:
-    allowed-origins: "https://www.listings.tante.tz,https://www.tenant.tante.tz,https://www.landlord.tante.tz"
+    allowed-origins: https://www.agent.tante.tz,https://www.listings.tante.tz,https://www.tenant.tante.tz,https://www.landlord.tante.tz
   tenant:
     base-url: https://www.tenant.tante.tz
     invitation-path: ${TENANT_INVITATION_PATH:/invitations}
