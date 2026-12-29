@@ -23,7 +23,7 @@ public class AgentService
     agent.setEmail(request.email());
     agent.setPhoneNumber(request.phoneNumber());
     agent.setOrganizationId(request.organizationId());
-    agent.setUserAccountId(request.userId());
+    agent.setUserAccountId(request.userAccountId());
     agent.setSubscriptionPackage(request.subscriptionPackage());
     agent.setViewingServiceFee(request.viewingServiceFee());
 
