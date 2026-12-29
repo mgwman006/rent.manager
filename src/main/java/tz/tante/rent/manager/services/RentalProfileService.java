@@ -51,7 +51,7 @@ public class RentalProfileService
       case AGENT -> new Agent();
       case OWNER -> new Owner();
     };
-    rentalProfile.setUserId(createRentalProfileDTO.userId());
+    rentalProfile.setUserAccountId(createRentalProfileDTO.userId());
     rentalProfile.setOrganizationId(createRentalProfileDTO.organizationId());
     rentalProfile.setPhoneNumber(Utils.normalizePhone(createRentalProfileDTO.phoneNumber()));
     rentalProfile.setEmail(createRentalProfileDTO.email());
@@ -243,8 +243,8 @@ public class RentalProfileService
     List<RentalProfile> rentalProfiles = rentalProfileRepository.findByUserIdOrOrganizationId(userId, organizationId)
       .stream()
       .filter(profile -> (
-          profile.getUserId() != null &&
-          profile.getUserId().equals(userId)
+          profile.getUserAccountId() != null &&
+          profile.getUserAccountId().equals(userId)
       ) || (
           profile.getOrganizationId() != null &&
           profile.getOrganizationId().equals(organizationId) &&
@@ -273,7 +273,7 @@ public class RentalProfileService
       rentalProfile.getName(),
       rentalProfile.getPhoneNumber(),
       rentalProfile.getEmail(),
-      rentalProfile.getUserId(),
+      rentalProfile.getUserAccountId(),
       rentalProfile.getOrganizationId(),
       rentalProfile.getViewingServiceFee(),
       rentalProfile.getVirtualAccountId(),

@@ -33,7 +33,7 @@ public abstract class RentalProfile extends BaseEntity
   private Long organizationId;
 
   @Column(unique = true, nullable = false)
-  private Long userId;
+  private Long userAccountId;
 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 50)

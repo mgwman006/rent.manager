@@ -21,7 +21,7 @@ public class OwnerService
     owner.setEmail(request.email());
     owner.setPhoneNumber(request.phoneNumber());
     owner.setOrganizationId(request.organizationId());
-    owner.setUserId(request.userId());
+    owner.setUserAccountId(request.userId());
     owner.setSubscriptionPackage(request.subscriptionPackage());
     owner.setViewingServiceFee(request.viewingServiceFee());
 
