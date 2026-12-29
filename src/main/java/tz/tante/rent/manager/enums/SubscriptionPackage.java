@@ -1,6 +1,6 @@
 package tz.tante.rent.manager.enums;
 
-public enum RentalProfileType
+public enum SubscriptionPackage
 {
   INVALID("Invalid Rental Profile Type"),
   INDIVIDUAL("Individual Landlord/Agent with a single user and without a registered business"),
@@ -11,7 +11,7 @@ public enum RentalProfileType
 
   private String description;
 
-  RentalProfileType(String description)
+  SubscriptionPackage(String description)
   {
     this.description = description;
   }
@@ -21,10 +21,10 @@ public enum RentalProfileType
     return description;
   }
 
-  public static RentalProfileType fromString(String givenType)
+  public static SubscriptionPackage fromString(String givenType)
   {
-    RentalProfileType type = RentalProfileType.INVALID;
-    for (RentalProfileType value : RentalProfileType.values())
+    SubscriptionPackage type = SubscriptionPackage.INVALID;
+    for (SubscriptionPackage value : SubscriptionPackage.values())
     {
       if (value.name().equalsIgnoreCase(givenType))
       {

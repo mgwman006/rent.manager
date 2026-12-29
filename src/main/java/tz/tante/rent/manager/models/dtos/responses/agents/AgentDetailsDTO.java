@@ -1,6 +1,6 @@
 package tz.tante.rent.manager.models.dtos.responses.agents;
 
-import tz.tante.rent.manager.enums.RentalProfileType;
+import tz.tante.rent.manager.enums.RentalProfileSubType;
 import tz.tante.rent.manager.enums.SubscriptionPackage;
 import tz.tante.rent.manager.models.entities.Agent;
 
@@ -15,7 +15,7 @@ public record AgentDetailsDTO(
   BigDecimal viewingServiceFee,
   Long virtualAccountId,
   SubscriptionPackage subscriptionPackage,
-  RentalProfileType type)
+  RentalProfileSubType type)
 {
   public static AgentDetailsDTO from(Agent agent)
   {
@@ -29,6 +29,6 @@ public record AgentDetailsDTO(
       agent.getViewingServiceFee(),
       agent.getVirtualAccountId(),
       agent.getSubscriptionPackage(),
-      agent.getRentalProfileType());
+      agent.getRentalProfileSubType());
   }
 }

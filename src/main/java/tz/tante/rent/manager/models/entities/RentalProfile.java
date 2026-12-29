@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import tz.tante.rent.manager.enums.RentalProfileType;
+import tz.tante.rent.manager.enums.RentalProfileSubType;
 import tz.tante.rent.manager.enums.SubscriptionPackage;
 
 import java.math.BigDecimal;
@@ -55,7 +55,7 @@ public abstract class RentalProfile extends BaseEntity
   private Set<ViewingBooking> viewingBookings = new HashSet<>();
 
   @Transient
-  public abstract RentalProfileType getRentalProfileType();
+  public abstract RentalProfileSubType getRentalProfileSubType();
 
   public void addRentReceivingAccount(RentReceivingAccount rentReceivingAccount)
   {

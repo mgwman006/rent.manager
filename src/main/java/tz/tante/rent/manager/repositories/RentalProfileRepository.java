@@ -18,4 +18,6 @@ public interface RentalProfileRepository extends JpaRepository<RentalProfile, Lo
   Optional<RentalProfile> findByUserId(Long userId);
 
   Optional<RentalProfile> findByOrganizationId(Long organizationId);
+
+  Optional<RentalProfile> findByEmail(String email);
 }
