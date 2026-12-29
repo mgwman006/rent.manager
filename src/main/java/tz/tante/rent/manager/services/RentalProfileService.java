@@ -115,7 +115,7 @@ public class RentalProfileService
       throw new ResourceExistException("Rental profile with this email already exists.");
     }
 
-    rentalProfileOptional = rentalProfileRepository.findByUserId(createRentalProfileDTO.userId());
+    rentalProfileOptional = rentalProfileRepository.findByUserAccountId(createRentalProfileDTO.userId());
     if (rentalProfileOptional.isPresent())
     {
       throw new ResourceExistException("Rental profile for user with ID " + createRentalProfileDTO.userId() + " already exists.");
@@ -240,7 +240,7 @@ public class RentalProfileService
   @Transactional
   public List<RentalProfileDetailsDTO> getAllRentalProfilesByUserIdOrOrganizationId(Long userId, Long organizationId)
   {
-    List<RentalProfile> rentalProfiles = rentalProfileRepository.findByUserIdOrOrganizationId(userId, organizationId)
+    List<RentalProfile> rentalProfiles = rentalProfileRepository.findByUserAccountIdOrOrganizationId(userId, organizationId)
       .stream()
       .filter(profile -> (
           profile.getUserAccountId() != null &&
