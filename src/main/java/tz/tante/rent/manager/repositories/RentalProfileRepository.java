@@ -13,9 +13,11 @@ public interface RentalProfileRepository extends JpaRepository<RentalProfile, Lo
 
   Optional<RentalProfile> findByPhoneNumber(@NotNull(message = "Phone number is required") String s);
 
-  List<RentalProfile> findByUserIdOrOrganizationId(Long userId, Long organizationId);
+  List<RentalProfile> findByUserAccountIdOrOrganizationId(Long userAccountId, Long organizationId);
 
-  Optional<RentalProfile> findByUserId(Long userId);
+  Optional<RentalProfile> findByUserAccountId(Long userAccountId);
 
   Optional<RentalProfile> findByOrganizationId(Long organizationId);
+
+  Optional<RentalProfile> findByEmail(String email);
 }

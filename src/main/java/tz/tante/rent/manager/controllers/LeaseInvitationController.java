@@ -38,9 +38,9 @@ public class LeaseInvitationController
     }
 
     @PostMapping("/{invitationToken}/tenant/accept")
-    public ResponseEntity<ApiResponse<Void>> tenantAcceptInvitation(@PathVariable UUID invitationToken, @RequestParam Long userId)
+    public ResponseEntity<ApiResponse<Void>> tenantAcceptInvitation(@PathVariable UUID invitationToken, @RequestParam Long userAccountId)
     {
-        leaseInvitationService.tenantAcceptInvitationInitiatedByLandlord(invitationToken, userId);
+        leaseInvitationService.tenantAcceptInvitationInitiatedByLandlord(invitationToken, userAccountId);
         return ResponseEntity.status(200)
                 .body(ApiResponse.success(null, 200));
     }

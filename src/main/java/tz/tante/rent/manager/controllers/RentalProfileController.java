@@ -10,7 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tz.tante.rent.manager.models.dtos.ApiResponse;
 import tz.tante.rent.manager.models.dtos.requests.rentalprofiles.CreateRentalProfileDTO;
-import tz.tante.rent.manager.models.dtos.requests.rentalprofiles.UpdateRentalProfileTypeDTO;
+import tz.tante.rent.manager.models.dtos.requests.rentalprofiles.UpdateSubscriptionPackageDTO;
 import tz.tante.rent.manager.models.dtos.requests.rentalprofiles.UpdateViewingServiceFeeDTO;
 import tz.tante.rent.manager.models.dtos.responses.rentalprofiles.RentalProfileDetailsDTO;
 import tz.tante.rent.manager.models.dtos.responses.rentalprofiles.RentalProfileVirtualAccountDetailsDTO;
@@ -35,13 +35,13 @@ public class RentalProfileController
       .body(ApiResponse.success(rentalProfileDetailsDTO, HttpStatus.CREATED.value()));
   }
 
-  @PatchMapping("/{rentalProfileId}/type")
-  public ResponseEntity<ApiResponse<RentalProfileDetailsDTO>> changeRentalProfileType(
-    @PathVariable Long rentalProfileId,
-    @Valid @RequestBody UpdateRentalProfileTypeDTO request
+  @PatchMapping("/{id}/type")
+  public ResponseEntity<ApiResponse<RentalProfileDetailsDTO>> updateSubscriptionPackage(
+    @PathVariable Long id,
+    @Valid @RequestBody UpdateSubscriptionPackageDTO request
   )
   {
-    RentalProfileDetailsDTO rentalProfileDetailsDTO = rentalProfileService.changeRentalProfileType(rentalProfileId, request);
+    RentalProfileDetailsDTO rentalProfileDetailsDTO = rentalProfileService.updateSubscriptionPackage(id, request);
     return ResponseEntity.status(HttpStatus.OK)
       .body(ApiResponse.success(rentalProfileDetailsDTO, HttpStatus.OK.value()));
   }

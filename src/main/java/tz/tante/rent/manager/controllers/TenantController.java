@@ -18,9 +18,9 @@ public class TenantController
   private final TenantService tenantService;
 
   @GetMapping
-  public ResponseEntity<ApiResponse<TenantDetailsDTO>> getTenantDetailsByUserId(@RequestParam Long userId)
+  public ResponseEntity<ApiResponse<TenantDetailsDTO>> getTenantDetailsByUserAccountId(@RequestParam Long userAccountId)
   {
-      TenantDetailsDTO tenantDetails = tenantService.getTenantDetailsByUserId(userId);
+      TenantDetailsDTO tenantDetails = tenantService.getTenantDetailsByUserAccountId(userAccountId);
       return ResponseEntity.status(HttpStatus.OK).
         body(ApiResponse.success(tenantDetails, HttpStatus.OK.value()));
   }
