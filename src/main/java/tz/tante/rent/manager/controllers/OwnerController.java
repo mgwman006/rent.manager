@@ -10,6 +10,8 @@ import tz.tante.rent.manager.models.dtos.requests.owners.CreateOwnerDTO;
 import tz.tante.rent.manager.models.dtos.responses.owners.OwnerDetailsDTO;
 import tz.tante.rent.manager.services.OwnerService;
 
+import java.util.List;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("v1/owners")
@@ -27,5 +29,13 @@ public class OwnerController
   public ResponseEntity<ApiResponse<OwnerDetailsDTO>> get(@PathVariable Long id)
   {
     return ResponseEntity.ok(ApiResponse.success(ownerService.get(id), HttpStatus.OK.value()));
+  }
+
+  @GetMapping("/{userAccountId}/{organizationId}")
+  public ResponseEntity<ApiResponse<List<OwnerDetailsDTO>>> getAllOwnersByUserAccountIdOrOrganizationId(@PathVariable(required = false) Long userAccountId, @PathVariable(required = false) Long organizationId)
+  {
+    List<OwnerDetailsDTO> ownerDetailsDTOs = ownerService.getAllOwnersByUserAccountIdOrOrganizationId(userAccountId, organizationId);
+    return ResponseEntity.status(HttpStatus.OK)
+      .body(ApiResponse.success(ownerDetailsDTOs, HttpStatus.OK.value()));
   }
 }

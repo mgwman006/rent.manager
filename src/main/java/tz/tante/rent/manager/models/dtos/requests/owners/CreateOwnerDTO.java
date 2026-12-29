@@ -13,7 +13,7 @@ import java.math.BigDecimal;
 public record CreateOwnerDTO(
   @NotBlank(message = "Phone number is required") @Size(max = 255) String phoneNumber,
   @Size(max = 255) String email,
-  @NotNull(message = "User ID is required") @Positive Long userId,
+  @NotNull(message = "User account ID is required") @Positive Long userAccountId,
   @Positive Long organizationId,
   @DecimalMin("0.00") @Digits(integer = 10, fraction = 2) BigDecimal viewingServiceFee,
   @NotBlank(message = "Rental profile name is required") @Size(max = 255) String name,

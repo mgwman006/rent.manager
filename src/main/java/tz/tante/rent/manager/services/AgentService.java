@@ -5,6 +5,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import tz.tante.rent.manager.enums.SubscriptionPackage;
+import tz.tante.rent.manager.exceptions.ResourceExistException;
 import tz.tante.rent.manager.exceptions.ResourceNotFoundException;
 import tz.tante.rent.manager.models.dtos.requests.agents.CreateAgentDTO;
 import tz.tante.rent.manager.models.dtos.responses.agents.AgentDetailsDTO;
@@ -22,6 +23,11 @@ public class AgentService
 
   public AgentDetailsDTO create(CreateAgentDTO request)
   {
+    if (rentalProfileRepository.findByUserAccountId(request.userAccountId()).isPresent())
+    {
+      throw new ResourceExistException("Rental profile for user with ID " + request.userAccountId() + " already exists.");
+    }
+
     Agent agent = new Agent();
     agent.setName(request.name());
     agent.setEmail(request.email());
