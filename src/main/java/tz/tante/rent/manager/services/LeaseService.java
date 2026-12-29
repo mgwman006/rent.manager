@@ -330,7 +330,7 @@ public class LeaseService
       lease.getStatus().name(),
       lease.getTenant() != null ? new TenantDetailsDTO(
         lease.getTenant().getId(),
-        lease.getTenant().getUserId(),
+        lease.getTenant().getUserAccountId(),
         lease.getTenant().getFirstName(),
         lease.getTenant().getLastName(),
         lease.getTenant().getEmail(),

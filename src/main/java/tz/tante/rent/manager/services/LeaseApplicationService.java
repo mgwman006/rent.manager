@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import tz.tante.rent.manager.clients.PaymentServiceClient;
 import tz.tante.rent.manager.clients.PropertyManagerClient;
 import tz.tante.rent.manager.enums.LeaseApplicationStatus;
+import tz.tante.rent.manager.enums.RentalProfileSubType;
 import tz.tante.rent.manager.enums.TanteService;
 import tz.tante.rent.manager.enums.UnitStatus;
 import tz.tante.rent.manager.exceptions.ResourceNotFoundException;
@@ -17,10 +18,12 @@ import tz.tante.rent.manager.models.dtos.requests.viewings.CreateGenericPaymentI
 import tz.tante.rent.manager.models.dtos.responses.LeaseApplicationDetailsDTO;
 import tz.tante.rent.manager.models.dtos.responses.viewings.PaymentIntentDetailsDTO;
 import tz.tante.rent.manager.models.entities.LeaseApplication;
+import tz.tante.rent.manager.models.entities.RentalProfile;
 import tz.tante.rent.manager.messaging.models.NotificationDTO;
 import tz.tante.rent.manager.messaging.notification.NotificationService;
 import tz.tante.rent.manager.messaging.notification.enums.NotificationType;
 import tz.tante.rent.manager.repositories.LeaseApplicationRepository;
+import tz.tante.rent.manager.repositories.RentalProfileRepository;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -41,6 +44,7 @@ public class LeaseApplicationService
   );
 
   private final LeaseApplicationRepository applicationRepository;
+  private final RentalProfileRepository rentalProfileRepository;
   private final PropertyManagerClient propertyManagerClient;
   private final PaymentServiceClient paymentServiceClient;
   private final NotificationService notificationService;
@@ -49,6 +53,7 @@ public class LeaseApplicationService
 
   public LeaseApplicationService(
     LeaseApplicationRepository applicationRepository,
+    RentalProfileRepository rentalProfileRepository,
     PropertyManagerClient propertyManagerClient,
     PaymentServiceClient paymentServiceClient,
     NotificationService notificationService,
@@ -57,6 +62,7 @@ public class LeaseApplicationService
   )
   {
     this.applicationRepository = applicationRepository;
+    this.rentalProfileRepository = rentalProfileRepository;
     this.propertyManagerClient = propertyManagerClient;
     this.paymentServiceClient = paymentServiceClient;
     this.notificationService = notificationService;
@@ -68,7 +74,9 @@ public class LeaseApplicationService
   public LeaseApplicationDetailsDTO create(LeaseApplicationCreateDTO request)
   {
     Map<?, ?> unit = getUnit(request.unitId());
-    validateAgent(unit, request.rentalProfileId());
+    RentalProfile profile = rentalProfileRepository.findById(request.rentalProfileId())
+      .orElseThrow(() -> new ResourceNotFoundException("Rental profile not found."));
+    validateUnitProfile(unit, profile);
     BigDecimal monthlyRent = getMonthlyRent(unit);
 
     LeaseApplication application = new LeaseApplication();
@@ -246,7 +254,7 @@ public class LeaseApplicationService
   private Map<?, ?> getUnit(Long unitId)
   {
     Map<String, Object> response = propertyManagerClient.getUnitDetails(unitId);
-    if (!Boolean.TRUE.equals(response.get("success"))
+    if (response == null || !Boolean.TRUE.equals(response.get("success"))
       || !(response.get("data") instanceof Map<?, ?> unit))
     {
       throw new TanteException("The property service returned invalid unit details.");
@@ -254,18 +262,44 @@ public class LeaseApplicationService
     return unit;
   }
 
-  private void validateAgent(Map<?, ?> unit, Long rentalProfileId)
+  private void validateUnitProfile(Map<?, ?> unit, RentalProfile profile)
   {
-    Object agents = unit.get("agents");
-    if (agents instanceof List<?> linkedAgents)
+    RentalProfileSubType subtype = profile.getRentalProfileSubType();
+    if (subtype == null)
     {
-      boolean linked = linkedAgents.stream()
-        .filter(Number.class::isInstance)
-        .map(Number.class::cast)
-        .anyMatch(id -> id.longValue() == rentalProfileId);
-      if (linked) return;
+      throw new TanteException("Rental profile subtype is invalid.");
     }
-    throw new TanteException("The selected agent is not linked to this unit.");
+    String key = subtype == RentalProfileSubType.AGENT ? "agents" : "owners";
+    Object links = unit.get(key);
+    if (!(links instanceof List<?> linkedProfiles))
+    {
+      throw new TanteException("The property service returned invalid unit " + key + ".");
+    }
+    boolean linked = false;
+    for (Object value : linkedProfiles)
+    {
+      if (!(value instanceof Number number))
+      {
+        throw new TanteException("The property service returned invalid unit " + key + ".");
+      }
+      try
+      {
+        long id = new BigDecimal(number.toString()).longValueExact();
+        if (id <= 0)
+        {
+          throw new TanteException("The property service returned invalid unit " + key + ".");
+        }
+        linked |= Long.valueOf(id).equals(profile.getId());
+      }
+      catch (ArithmeticException | NumberFormatException exception)
+      {
+        throw new TanteException("The property service returned invalid unit " + key + ".");
+      }
+    }
+    if (!linked)
+    {
+      throw new TanteException("The selected " + subtype.name().toLowerCase(java.util.Locale.ROOT) + " is not linked to this unit.");
+    }
   }
 
   private BigDecimal getMonthlyRent(Map<?, ?> unit)

@@ -17,18 +17,18 @@ public class TenantService
 {
   private final TenantRepository tenantRepository;
 
-  public TenantDetailsDTO getTenantDetailsByUserId(Long userId)
+  public TenantDetailsDTO getTenantDetailsByUserAccountId(Long userAccountId)
   {
-    return tenantRepository.findByUserId(userId)
+    return tenantRepository.findByUserAccountId(userAccountId)
       .map(tenant -> new TenantDetailsDTO(
         tenant.getId(),
-        tenant.getUserId(),
+        tenant.getUserAccountId(),
         tenant.getFirstName(),
         tenant.getLastName(),
         tenant.getEmail(),
         tenant.getPhoneNumber()
       ))
-      .orElseThrow(() -> new RuntimeException("Tenant not found for userId: " + userId));
+      .orElseThrow(() -> new RuntimeException("Tenant not found for userAccountId: " + userAccountId));
   }
 
   public TenantDetailsDTO updateTenantContact(Long id, TenantContactUpdateDTO dto)
@@ -44,7 +44,7 @@ public class TenantService
 
     return new TenantDetailsDTO(
       tenant.getId(),
-      tenant.getUserId(),
+      tenant.getUserAccountId(),
       tenant.getFirstName(),
       tenant.getLastName(),
       tenant.getEmail(),

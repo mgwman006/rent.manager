@@ -132,7 +132,7 @@ public class LeaseInvitationService
   }
 
   @Transactional
-  public void tenantAcceptInvitationInitiatedByLandlord(UUID invitationToken, Long userId)
+  public void tenantAcceptInvitationInitiatedByLandlord(UUID invitationToken, Long userAccountId)
   {
     LeaseInvitation invitation = leaseInvitationRepository.findByToken(invitationToken)
       .orElseThrow(() -> new ResourceNotFoundException(TENANT_NOT_FOUND_BY_TOKEN_MESSAGE + invitationToken));
@@ -148,13 +148,13 @@ public class LeaseInvitationService
       throw new ResourceExistException("Lease is not in a pending state"+(lease.getTenant() != null ? " and tenant already assigned." : ""));
     }
 
-    Tenant tenant = tenantRepository.findByUserId(userId).orElse(null);
+    Tenant tenant = tenantRepository.findByUserAccountId(userAccountId).orElse(null);
     if (tenant == null)
     {
       try
       {
         tenant = new Tenant();
-        tenant.setUserId(userId);
+        tenant.setUserAccountId(userAccountId);
         tenant.setPhoneNumber(Utils.normalizePhone(invitation.getPhoneNumber()));
         tenant.setEmail(invitation.getEmail());
         tenant.setFirstName(invitation.getFirstName());
@@ -163,7 +163,7 @@ public class LeaseInvitationService
       }
       catch (DataIntegrityViolationException ex)
       {
-        tenant = tenantRepository.findByUserId(userId)
+        tenant = tenantRepository.findByUserAccountId(userAccountId)
           .orElseThrow(() -> ex);
       }
     }

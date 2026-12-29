@@ -107,7 +107,7 @@ public class ViewingService
 
     if (hasActiveBookingConflict(rentalProfile.getId(), request.startTime(), request.endTime()))
     {
-      throw new TanteException("No agent is available for the requested time because of an overlapping active viewing.");
+      throw new TanteException("The selected profile is unavailable because of an overlapping active viewing.");
     }
 
     ViewingBooking booking = new ViewingBooking();
@@ -141,9 +141,9 @@ public class ViewingService
       %s
       """.formatted(landlordAppBaseUrl + "/rental-profile/viewings");
     String tenantMessage = """
-      Your viewing booking has been submitted and is awaiting agent confirmation. Click the link below to view its status and take action.
+      Your viewing booking has been submitted and is awaiting confirmation by the owner or agent. Click the link below to view its status and take action.
 
-      Booking yako ya kuangalia nyumba imetumwa na inasubiri uthibitisho wa wakala. Bonyeza kiungo hapa chini kuona hali yake na kuchukua hatua.
+      Booking yako ya kuangalia nyumba imetumwa na inasubiri uthibitisho wa mmiliki au wakala. Bonyeza kiungo hapa chini kuona hali yake na kuchukua hatua.
 
       %s
       """.formatted(bookingDetailsUrl(savedBooking));
@@ -234,7 +234,7 @@ public class ViewingService
   {
     if (booking.getStatus() != ViewingBookingStatus.PENDING)
     {
-      throw new TanteException("Only agent-confirmed viewing bookings awaiting payment can be settled.");
+      throw new TanteException("Only approved viewing bookings awaiting payment can be settled.");
     }
 
     booking.setPaymentStatus(ViewingPaymentStatus.PAID);
@@ -246,7 +246,7 @@ public class ViewingService
   {
     if (booking.getStatus() != ViewingBookingStatus.PENDING)
     {
-      throw new TanteException("Only agent-confirmed viewing bookings awaiting payment can be marked as failed.");
+      throw new TanteException("Only approved viewing bookings awaiting payment can be marked as failed.");
     }
 
     booking.setPaymentStatus(ViewingPaymentStatus.FAILED);
@@ -301,7 +301,7 @@ public class ViewingService
 
     if (booking.getStatus() != ViewingBookingStatus.DRAFT)
     {
-      throw new TanteException("Only viewing bookings awaiting agent confirmation can be approved.");
+      throw new TanteException("Only viewing bookings awaiting confirmation can be approved.");
     }
 
     if (booking.getFee().compareTo(BigDecimal.ZERO) == 0)
@@ -325,7 +325,7 @@ public class ViewingService
       booking.setPaymentUrl(paymentIntentDetails.paymentLink());
 
       message = String.format(
-        "Your viewing booking is confirmed by the agent. Click the link to complete payment before %s : %s",
+        "Your viewing booking is confirmed by the owner or agent. Click the link to complete payment before %s : %s",
         paymentIntentDetails.expiresAt(),
         paymentIntentDetails.paymentLink()
       );
