@@ -15,14 +15,14 @@ import java.util.List;
 @Table(
     name = "tenants",
     uniqueConstraints = {
-        @UniqueConstraint(name = "uk_tenants_user_id", columnNames = "user_id"),
+        @UniqueConstraint(name = "uk_tenants_user_account_id", columnNames = "user_account_id"),
         @UniqueConstraint(name = "uk_tenants_phone_number", columnNames = "phone_number")
     }
 )
 public class Tenant extends BaseEntity
 {
-  @Column(name = "user_id", nullable = false, unique = true)
-  private Long userId;
+  @Column(name = "user_account_id", nullable = false, unique = true)
+  private Long userAccountId;
   private String firstName;
   private String lastName;
   private String email;
