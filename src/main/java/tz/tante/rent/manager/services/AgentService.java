@@ -1,13 +1,17 @@
 package tz.tante.rent.manager.services;
 
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import tz.tante.rent.manager.enums.SubscriptionPackage;
 import tz.tante.rent.manager.exceptions.ResourceNotFoundException;
 import tz.tante.rent.manager.models.dtos.requests.agents.CreateAgentDTO;
 import tz.tante.rent.manager.models.dtos.responses.agents.AgentDetailsDTO;
 import tz.tante.rent.manager.models.entities.Agent;
 import tz.tante.rent.manager.repositories.RentalProfileRepository;
+
+import java.util.List;
 
 
 @Service
@@ -39,5 +43,25 @@ public class AgentService
       .map(p -> (Agent) p)
       .orElseThrow(() -> new ResourceNotFoundException("Agent with ID " + id + " not found."));
     return AgentDetailsDTO.from(profile);
+  }
+
+  @Transactional
+  public List<AgentDetailsDTO> getAllAgentsByUserAccountIdOrOrganizationId(Long userAccountId, Long organizationId)
+  {
+    List<Agent> agents = rentalProfileRepository.findByUserAccountIdOrOrganizationId(userAccountId, organizationId)
+      .stream()
+      .filter(profile -> (profile instanceof Agent &&
+                                      profile.getUserAccountId() != null &&
+                                      profile.getUserAccountId().equals(userAccountId)) ||
+                                      (profile.getOrganizationId() != null &&
+                                        profile.getOrganizationId().equals(organizationId) &&
+                                        profile.getSubscriptionPackage() != SubscriptionPackage.INDIVIDUAL)
+      )
+      .map(profile -> (Agent) profile)
+      .toList();
+
+    return agents.stream()
+      .map(AgentDetailsDTO::from)
+      .toList();
   }
 }

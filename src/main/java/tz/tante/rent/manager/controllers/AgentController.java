@@ -10,6 +10,8 @@ import tz.tante.rent.manager.models.dtos.requests.agents.CreateAgentDTO;
 import tz.tante.rent.manager.models.dtos.responses.agents.AgentDetailsDTO;
 import tz.tante.rent.manager.services.AgentService;
 
+import java.util.List;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("v1/agents")
@@ -27,5 +29,13 @@ public class AgentController
   public ResponseEntity<ApiResponse<AgentDetailsDTO>> get(@PathVariable Long id)
   {
     return ResponseEntity.ok(ApiResponse.success(agentService.get(id), HttpStatus.OK.value()));
+  }
+
+  @GetMapping("/{userAccountId}/{organizationId}")
+  public ResponseEntity<ApiResponse<List<AgentDetailsDTO>>> getAllAgentsByUserAccountIdOrOrganizationId(@PathVariable(required = false) Long userAccountId, @PathVariable(required = false) Long organizationId)
+  {
+    List<AgentDetailsDTO> agentDetailsDTOs = agentService.getAllAgentsByUserAccountIdOrOrganizationId(userAccountId, organizationId);
+    return ResponseEntity.status(HttpStatus.OK)
+      .body(ApiResponse.success(agentDetailsDTOs, HttpStatus.OK.value()));
   }
 }
