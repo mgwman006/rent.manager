@@ -18,7 +18,7 @@ import tz.tante.rent.manager.exceptions.ResourceExistException;
 import tz.tante.rent.manager.exceptions.ResourceNotFoundException;
 import tz.tante.rent.manager.exceptions.TanteException;
 import tz.tante.rent.manager.models.dtos.requests.rentalprofiles.CreateRentalProfileDTO;
-import tz.tante.rent.manager.models.dtos.requests.rentalprofiles.UpdateRentalProfileTypeDTO;
+import tz.tante.rent.manager.models.dtos.requests.rentalprofiles.UpdateSubscriptionPackageDTO;
 import tz.tante.rent.manager.models.dtos.requests.rentalprofiles.UpdateViewingServiceFeeDTO;
 import tz.tante.rent.manager.models.dtos.ApiResponse;
 import tz.tante.rent.manager.models.dtos.responses.RentReceivingAccountDetailsDTO;
@@ -132,10 +132,10 @@ public class RentalProfileService
   }
 
   @Transactional
-  public RentalProfileDetailsDTO changeRentalProfileType(Long rentalProfileId, UpdateRentalProfileTypeDTO request)
+  public RentalProfileDetailsDTO updateSubscriptionPackage(Long id, UpdateSubscriptionPackageDTO request)
   {
-    RentalProfile rentalProfile = rentalProfileRepository.findById(rentalProfileId)
-      .orElseThrow(() -> new ResourceNotFoundException("Rental profile with ID " + rentalProfileId + " not found."));
+    RentalProfile rentalProfile = rentalProfileRepository.findById(id)
+      .orElseThrow(() -> new ResourceNotFoundException("Rental profile with ID " + id + " not found."));
 
     SubscriptionPackage targetType = request.subscriptionPackage();
     if (targetType == null || targetType == SubscriptionPackage.INVALID)
@@ -166,7 +166,7 @@ public class RentalProfileService
       }
 
       rentalProfileRepository.findByOrganizationId(targetOrganizationId)
-        .filter(existing -> !existing.getId().equals(rentalProfileId))
+        .filter(existing -> !existing.getId().equals(id))
         .ifPresent(existing -> { throw new ResourceExistException("Rental profile for organization with ID " + targetOrganizationId + " already exists."); });
 
       rentalProfile.setOrganizationId(targetOrganizationId);
