@@ -71,7 +71,7 @@ public class ViewingService
     ViewingOutcomeRepository viewingOutcomeRepository,
     RentalProfileRepository rentalProfileRepository,
     NotificationService notificationService,
-    @Value("${rent.manager.api.base.url:http://localhost:8083}") String publicBaseUrl,
+    @Value("${rent.manager.api.base.url}") String publicBaseUrl,
     @Value("${app.tenant.base-url}") String tenantAppBaseUrl,
     @Value("${app.landlord.base-url}") String landlordAppBaseUrl,
     @Value("${app.listings.base-url}") String listingsAppBaseUrl,

@@ -45,7 +45,7 @@ rent:
   manager:
     api:
       base:
-        url: ${RENT_MANAGER_API_BASE_URL:http://localhost:8083}
+        url: https://api.rent-manager.tante.tz
 
 property:
   manager:
