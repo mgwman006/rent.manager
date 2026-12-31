@@ -7,6 +7,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import tz.tante.rent.manager.models.dtos.ApiResponse;
 import tz.tante.rent.manager.models.dtos.requests.Tenants.CreateTenantDTO;
+import tz.tante.rent.manager.models.dtos.requests.Tenants.TenantEmailUpdateDTO;
+import tz.tante.rent.manager.models.dtos.requests.Tenants.TenantNamesUpdateDTO;
 import tz.tante.rent.manager.models.dtos.responses.TenantDetailsDTO;
 import tz.tante.rent.manager.services.TenantService;
 import org.springframework.web.bind.annotation.*;
@@ -33,6 +35,24 @@ public class TenantController
       TenantDetailsDTO tenantDetails = tenantService.getTenantDetailsByUserAccountId(userAccountId);
       return ResponseEntity.status(HttpStatus.OK).
         body(ApiResponse.success(tenantDetails, HttpStatus.OK.value()));
+  }
+
+  @PatchMapping("/{tenantId}/email")
+  public ResponseEntity<ApiResponse<TenantDetailsDTO>> updateTenantEmail(
+    @PathVariable Long tenantId, @Valid @RequestBody TenantEmailUpdateDTO request)
+  {
+    TenantDetailsDTO tenantDetails = tenantService.updateTenantEmail(tenantId, request);
+    return ResponseEntity.status(HttpStatus.OK)
+      .body(ApiResponse.success(tenantDetails, HttpStatus.OK.value()));
+  }
+
+  @PatchMapping("/{tenantId}/names")
+  public ResponseEntity<ApiResponse<TenantDetailsDTO>> updateTenantNames(
+    @PathVariable Long tenantId, @Valid @RequestBody TenantNamesUpdateDTO request)
+  {
+    TenantDetailsDTO tenantDetails = tenantService.updateTenantNames(tenantId, request);
+    return ResponseEntity.status(HttpStatus.OK)
+      .body(ApiResponse.success(tenantDetails, HttpStatus.OK.value()));
   }
 
 }

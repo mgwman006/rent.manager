@@ -9,6 +9,8 @@ import tz.tante.rent.manager.exceptions.ResourceExistException;
 import tz.tante.rent.manager.exceptions.ResourceNotFoundException;
 import tz.tante.rent.manager.models.dtos.requests.Tenants.CreateTenantDTO;
 import tz.tante.rent.manager.models.dtos.requests.Tenants.TenantContactUpdateDTO;
+import tz.tante.rent.manager.models.dtos.requests.Tenants.TenantEmailUpdateDTO;
+import tz.tante.rent.manager.models.dtos.requests.Tenants.TenantNamesUpdateDTO;
 import tz.tante.rent.manager.models.dtos.responses.TenantDetailsDTO;
 import tz.tante.rent.manager.models.entities.Tenant;
 import tz.tante.rent.manager.repositories.TenantRepository;
@@ -71,6 +73,39 @@ public class TenantService
     }
     tenant = tenantRepository.save(tenant);
 
+    return toTenantDetails(tenant);
+  }
+
+  public TenantDetailsDTO updateTenantEmail(Long id, TenantEmailUpdateDTO dto)
+  {
+    Tenant tenant = tenantRepository.findById(id)
+      .orElseThrow(() -> new ResourceNotFoundException("Tenant not found for id: " + id));
+
+    if (dto.email() != null)
+    {
+      tenant.setEmail(dto.email());
+      tenant = tenantRepository.save(tenant);
+    }
+    return toTenantDetails(tenant);
+  }
+
+  public TenantDetailsDTO updateTenantNames(Long id, TenantNamesUpdateDTO dto)
+  {
+    Tenant tenant = tenantRepository.findById(id)
+      .orElseThrow(() -> new ResourceNotFoundException("Tenant not found for id: " + id));
+
+    if (dto.firstName() != null)
+    {
+      tenant.setFirstName(dto.firstName());
+    }
+    if (dto.lastName() != null)
+    {
+      tenant.setLastName(dto.lastName());
+    }
+    if (dto.firstName() != null || dto.lastName() != null)
+    {
+      tenant = tenantRepository.save(tenant);
+    }
     return toTenantDetails(tenant);
   }
 
