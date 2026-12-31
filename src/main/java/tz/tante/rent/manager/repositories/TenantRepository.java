@@ -11,4 +11,6 @@ import java.util.Optional;
 public interface TenantRepository extends JpaRepository<Tenant,Long> {
   @Query("SELECT t FROM Tenant t WHERE t.userAccountId = :userAccountId")
   Optional<Tenant> findByUserAccountId(@Param("userAccountId") Long userAccountId);
+
+  Optional<Tenant> findByPhoneNumber(String phoneNumber);
 }
