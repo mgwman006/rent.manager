@@ -488,6 +488,7 @@ public class ViewingService
   }
 
   @Scheduled(fixedDelayString = "${viewing.settlement.scan-ms:60000}")
+  @Transactional
   public void settleCompletedViewings()
   {
 
