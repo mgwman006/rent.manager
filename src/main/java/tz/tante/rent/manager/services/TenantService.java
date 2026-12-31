@@ -7,8 +7,10 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import tz.tante.rent.manager.exceptions.ResourceExistException;
 import tz.tante.rent.manager.exceptions.ResourceNotFoundException;
+import tz.tante.rent.manager.exceptions.TanteException;
 import tz.tante.rent.manager.models.dtos.requests.Tenants.CreateTenantDTO;
 import tz.tante.rent.manager.models.dtos.requests.Tenants.TenantContactUpdateDTO;
+import tz.tante.rent.manager.models.dtos.requests.Tenants.UpdateTenantDTO;
 import tz.tante.rent.manager.models.dtos.requests.Tenants.TenantEmailUpdateDTO;
 import tz.tante.rent.manager.models.dtos.requests.Tenants.TenantNamesUpdateDTO;
 import tz.tante.rent.manager.models.dtos.responses.TenantDetailsDTO;
@@ -60,6 +62,40 @@ public class TenantService
     return tenantRepository.findByUserAccountId(userAccountId)
       .map(this::toTenantDetails)
       .orElseThrow(() -> new ResourceNotFoundException("Tenant not found for userAccountId: " + userAccountId));
+  }
+
+  public TenantDetailsDTO updateTenant(Long id, UpdateTenantDTO dto)
+  {
+    if (dto.firstName() == null && dto.lastName() == null && dto.email() == null)
+    {
+      throw new TanteException("Provide at least one field to update.");
+    }
+    if (dto.firstName() != null && StringUtils.isBlank(dto.firstName()))
+    {
+      throw new TanteException("First name cannot be blank.");
+    }
+    if (dto.lastName() != null && StringUtils.isBlank(dto.lastName()))
+    {
+      throw new TanteException("Last name cannot be blank.");
+    }
+
+    Tenant tenant = tenantRepository.findById(id)
+      .orElseThrow(() -> new ResourceNotFoundException("Tenant not found for id: " + id));
+
+    if (dto.firstName() != null)
+    {
+      tenant.setFirstName(dto.firstName().trim());
+    }
+    if (dto.lastName() != null)
+    {
+      tenant.setLastName(dto.lastName().trim());
+    }
+    if (dto.email() != null)
+    {
+      tenant.setEmail(StringUtils.trimToNull(dto.email()));
+    }
+
+    return toTenantDetails(tenantRepository.save(tenant));
   }
 
   public TenantDetailsDTO updateTenantContact(Long id, TenantContactUpdateDTO dto)

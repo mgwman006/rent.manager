@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import tz.tante.rent.manager.models.dtos.ApiResponse;
 import tz.tante.rent.manager.models.dtos.requests.Tenants.CreateTenantDTO;
+import tz.tante.rent.manager.models.dtos.requests.Tenants.UpdateTenantDTO;
 import tz.tante.rent.manager.models.dtos.requests.Tenants.TenantEmailUpdateDTO;
 import tz.tante.rent.manager.models.dtos.requests.Tenants.TenantNamesUpdateDTO;
 import tz.tante.rent.manager.models.dtos.responses.TenantDetailsDTO;
@@ -27,6 +28,14 @@ public class TenantController
     TenantDetailsDTO tenantDetails = tenantService.createTenant(request);
     return ResponseEntity.status(HttpStatus.CREATED)
       .body(ApiResponse.success(tenantDetails, HttpStatus.CREATED.value()));
+  }
+
+  @PatchMapping("/{id}")
+  public ResponseEntity<ApiResponse<TenantDetailsDTO>> updateTenant(@PathVariable Long id, @Valid @RequestBody UpdateTenantDTO request)
+  {
+    TenantDetailsDTO tenantDetails = tenantService.updateTenant(id, request);
+    return ResponseEntity.status(HttpStatus.OK)
+      .body(ApiResponse.success(tenantDetails, HttpStatus.OK.value()));
   }
 
   @GetMapping
