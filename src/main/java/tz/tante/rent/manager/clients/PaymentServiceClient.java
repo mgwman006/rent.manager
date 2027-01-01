@@ -19,8 +19,8 @@ import tz.tante.rent.manager.models.dtos.responses.rentalprofiles.RentalProfileV
   configuration = FeignOAuth2Config.class
 )
 public interface PaymentServiceClient {
-  @PostMapping("/v1/payments/bookings/{bookingReference}/refunds/tenant/{tenantId}")
-  void requestRefund(@PathVariable("bookingReference") String bookingReference, @PathVariable("tenantId") Long tenantId, @RequestParam("reason") String reason);
+  @PostMapping("/v1/payments/intents/{serviceReferenceNumber}/refund/tenant/{tenantId}")
+  void requestRefund(@PathVariable("serviceReferenceNumber") String serviceReferenceNumber, @PathVariable("tenantId") Long tenantId, @RequestParam("reason") String reason);
 
   @PostMapping("/v1/payments/intents")
   ApiResponse<PaymentIntentDetailsDTO> generatePaymentIntent(@RequestBody CreateGenericPaymentIntentDTO dto);
