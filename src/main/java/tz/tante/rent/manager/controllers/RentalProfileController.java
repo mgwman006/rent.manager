@@ -46,14 +46,6 @@ public class RentalProfileController
       .body(ApiResponse.success(rentalProfileDetailsDTO, HttpStatus.OK.value()));
   }
 
-  @GetMapping("/{rentalProfileId}")
-  public ResponseEntity<ApiResponse<RentalProfileDetailsDTO>> getRentalProfile(@PathVariable Long rentalProfileId)
-  {
-    RentalProfileDetailsDTO rentalProfileDetailsDTO = rentalProfileService.getRentalProfile(rentalProfileId);
-    return ResponseEntity.status(HttpStatus.OK)
-      .body(ApiResponse.success(rentalProfileDetailsDTO, HttpStatus.OK.value()));
-  }
-
   @PatchMapping("/{rentalProfileId}/viewing-service-fee")
   public ResponseEntity<ApiResponse<RentalProfileDetailsDTO>> updateViewingServiceFee(
     @PathVariable Long rentalProfileId, @Valid @RequestBody UpdateViewingServiceFeeDTO request)
