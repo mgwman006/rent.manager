@@ -15,7 +15,7 @@
 
 	<groupId>tz.tante</groupId>
 	<artifactId>rent.manager</artifactId>
-	<version>1.0.3-SNAPSHOT</version>
+	<version>1.0.4-SNAPSHOT</version>
 
 	<name>rent.manager</name>
 	<description>Rental management system for landlords and tenants</description>

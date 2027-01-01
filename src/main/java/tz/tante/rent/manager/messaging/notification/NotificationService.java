@@ -9,6 +9,7 @@ import tz.tante.rent.manager.messaging.notification.entities.Notification;
 import tz.tante.rent.manager.messaging.notification.enums.NotificationStatus;
 import tz.tante.rent.manager.messaging.notification.enums.NotificationType;
 import tz.tante.rent.manager.repositories.NotificationRepository;
+import tz.tante.rent.manager.utilities.Utils;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -36,7 +37,11 @@ public class NotificationService
     notification.setTitle(notificationDTO.title());
     notification.setMessage(notificationDTO.message());
     notification.setType(notificationDTO.type());
-    notification.setRecipientPhoneNumber(notificationDTO.recipientPhoneNumber());
+
+    notification.setRecipientPhoneNumber(StringUtils.isBlank(notificationDTO.recipientPhoneNumber())
+      ? null
+      : Utils.normalizePhone(notificationDTO.recipientPhoneNumber()));
+
     notification.setRecipientEmail(notificationDTO.recipientEmail());
     notification.setReferenceType(notificationDTO.referenceType());
     notification.setReferenceId(notificationDTO.referenceId());

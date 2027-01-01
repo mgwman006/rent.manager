@@ -31,13 +31,15 @@ server:
 
 app:
   cors:
-    allowed-origins: https://www.agent.tante.tz,https://www.listings.tante.tz,https://www.tenant.tante.tz,https://www.landlord.tante.tz
+    allowed-origins: https://www.agent.tante.tz,https://www.listings.tante.tz,https://www.tenant.tante.tz,https://www.owner.tante.tz
   tenant:
     base-url: https://www.tenant.tante.tz
     invitation-path: ${TENANT_INVITATION_PATH:/invitations}
   landlord:
-    base-url: https://www.landlord.tante.tz
+    base-url: https://www.owner.tante.tz
     invitation-path: ${LANDLORD_INVITATION_PATH:/rental-profile/invitations}
+  agent:
+    base-url: ${AGENT_APP_BASE_URL:https://www.agent.tante.tz}
   listings:
     base-url: https://www.listings.tante.tz
 
