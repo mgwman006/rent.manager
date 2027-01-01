@@ -376,7 +376,7 @@ public class ViewingService
     }
 
     booking.setStatus(ViewingBookingStatus.CANCELLED);
-    tantePayService.requestRefundIfPaid(booking, "Viewing booking cancelled");
+    booking.setPaymentStatus(ViewingPaymentStatus.REFUNDED);
     return toBookingDetails(viewingBookingRepository.save(booking));
   }
 
@@ -407,7 +407,7 @@ public class ViewingService
     booking.setOutcome(viewingOutcome);
     if (booking.getStatus() == ViewingBookingStatus.CANCELLED)
     {
-      tantePayService.requestRefundIfPaid(booking, "Viewing outcome: " + request.outcome());
+      booking.setPaymentStatus(ViewingPaymentStatus.REFUNDED);
     }
     ViewingBooking savedBooking = viewingBookingRepository.save(booking);
     if (request.outcome() == ViewingOutcomeType.COMPLETED)
