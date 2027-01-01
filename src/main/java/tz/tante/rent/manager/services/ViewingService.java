@@ -63,6 +63,7 @@ public class ViewingService
   private final String publicBaseUrl;
   private final String tenantAppBaseUrl;
   private final String landlordAppBaseUrl;
+  private final String agentAppBaseUrl;
   private final String listingsAppBaseUrl;
   private final Long paymentIntentExpiryMinutes;
 
@@ -74,6 +75,7 @@ public class ViewingService
     @Value("${rent.manager.api.base.url}") String publicBaseUrl,
     @Value("${app.tenant.base-url}") String tenantAppBaseUrl,
     @Value("${app.landlord.base-url}") String landlordAppBaseUrl,
+    @Value("${app.agent.base-url}") String agentAppBaseUrl,
     @Value("${app.listings.base-url}") String listingsAppBaseUrl,
     @Value("${payment.intent.viewing-expiry-minutes}") Long paymentIntentExpiryMinutes
   ) {
@@ -85,6 +87,7 @@ public class ViewingService
     this.publicBaseUrl = publicBaseUrl;
     this.tenantAppBaseUrl = tenantAppBaseUrl;
     this.landlordAppBaseUrl = landlordAppBaseUrl;
+    this.agentAppBaseUrl = agentAppBaseUrl;
     this.listingsAppBaseUrl = listingsAppBaseUrl;
     this.paymentIntentExpiryMinutes = paymentIntentExpiryMinutes;
   }
@@ -104,6 +107,16 @@ public class ViewingService
 
     RentalProfile rentalProfile = rentalProfileRepository.findById(request.rentalProfileId())
       .orElseThrow(() -> new ResourceNotFoundException("Rental profile with ID " + request.rentalProfileId() + NOT_FOUND));
+    RentalProfileSubType subtype = rentalProfile.getRentalProfileSubType();
+    if (subtype == null)
+    {
+      throw new TanteException("Rental profile subtype is invalid.");
+    }
+    String profileAppBaseUrl = switch (subtype)
+    {
+      case AGENT -> agentAppBaseUrl;
+      case OWNER -> landlordAppBaseUrl;
+    };
 
     if (hasActiveBookingConflict(rentalProfile.getId(), request.startTime(), request.endTime()))
     {
@@ -139,7 +152,7 @@ public class ViewingService
       Umepata booking ya kuangalia nyumba. Ingia kwenye app au bonyeza kiungo hapa chini kuona hali yake na kuchukua hatua.
 
       %s
-      """.formatted(landlordAppBaseUrl + "/rental-profile/viewings");
+      """.formatted(profileAppBaseUrl + "/rental-profile/viewings");
     String tenantMessage = """
       Your viewing booking has been submitted and is awaiting confirmation by the owner or agent. Click the link below to view its status and take action.
 
@@ -381,7 +394,7 @@ public class ViewingService
     viewingOutcome.setBooking(booking);
     viewingOutcome.setType(request.outcome());
     viewingOutcome.setNotes(request.notes());
-    viewingOutcome.setRecordedAt(LocalDateTime.now(ZoneId.of("UTC")));
+    viewingOutcome.setRecordedAt(LocalDateTime.now(ZoneId.of(UTC.getId())));
     viewingOutcome = viewingOutcomeRepository.save(viewingOutcome);
 
     switch (request.outcome()) {
