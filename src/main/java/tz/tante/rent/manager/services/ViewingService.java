@@ -23,9 +23,11 @@ import tz.tante.rent.manager.models.dtos.responses.viewings.PaymentIntentDetails
 import tz.tante.rent.manager.models.dtos.responses.viewings.ViewingBookingDetailsDTO;
 import tz.tante.rent.manager.models.dtos.responses.viewings.ViewingOutcomeDetailsDTO;
 import tz.tante.rent.manager.models.entities.RentalProfile;
+import tz.tante.rent.manager.models.entities.Tenant;
 import tz.tante.rent.manager.models.entities.ViewingBooking;
 import tz.tante.rent.manager.models.entities.ViewingOutcome;
 import tz.tante.rent.manager.repositories.RentalProfileRepository;
+import tz.tante.rent.manager.repositories.TenantRepository;
 import tz.tante.rent.manager.repositories.ViewingBookingRepository;
 import tz.tante.rent.manager.repositories.ViewingOutcomeRepository;
 import tz.tante.rent.manager.services.tantepay.TantePayService;
@@ -54,9 +56,11 @@ public class ViewingService
     ViewingBookingStatus.EXPIRED
   );
   private static final BigDecimal TRANSACTION_FEE_RATE = new BigDecimal("0.10");
+  private static final String REFUND_REASON = "Viewing booking cancelled";
 
   private final TantePayService tantePayService;
   private final ViewingBookingRepository viewingBookingRepository;
+  private final TenantRepository tenantRepository;
   private final ViewingOutcomeRepository viewingOutcomeRepository;
   private final RentalProfileRepository rentalProfileRepository;
   private final NotificationService notificationService;
@@ -68,7 +72,9 @@ public class ViewingService
   private final Long paymentIntentExpiryMinutes;
 
   public ViewingService(
-    TantePayService tantePayService, ViewingBookingRepository viewingBookingRepository,
+    TantePayService tantePayService,
+    ViewingBookingRepository viewingBookingRepository,
+    TenantRepository tenantRepository,
     ViewingOutcomeRepository viewingOutcomeRepository,
     RentalProfileRepository rentalProfileRepository,
     NotificationService notificationService,
@@ -81,6 +87,7 @@ public class ViewingService
   ) {
     this.tantePayService = tantePayService;
     this.viewingBookingRepository = viewingBookingRepository;
+    this.tenantRepository = tenantRepository;
     this.viewingOutcomeRepository = viewingOutcomeRepository;
     this.rentalProfileRepository = rentalProfileRepository;
     this.notificationService = notificationService;
@@ -376,7 +383,10 @@ public class ViewingService
     }
 
     booking.setStatus(ViewingBookingStatus.CANCELLED);
-    booking.setPaymentStatus(ViewingPaymentStatus.REFUNDED);
+    if (booking.getPaymentStatus() == ViewingPaymentStatus.PAID)
+    {
+      scheduleRefund(booking);
+    }
     return toBookingDetails(viewingBookingRepository.save(booking));
   }
 
@@ -405,9 +415,9 @@ public class ViewingService
     }
 
     booking.setOutcome(viewingOutcome);
-    if (booking.getStatus() == ViewingBookingStatus.CANCELLED)
+    if (booking.getStatus() == ViewingBookingStatus.CANCELLED && booking.getPaymentStatus() == ViewingPaymentStatus.PAID)
     {
-      booking.setPaymentStatus(ViewingPaymentStatus.REFUNDED);
+      scheduleRefund(booking);
     }
     ViewingBooking savedBooking = viewingBookingRepository.save(booking);
     if (request.outcome() == ViewingOutcomeType.COMPLETED)
@@ -425,6 +435,35 @@ public class ViewingService
       ));
     }
     return toBookingDetails(savedBooking);
+  }
+
+  private void scheduleRefund(ViewingBooking booking)
+  {
+    booking.setPaymentStatus(ViewingPaymentStatus.REFUND_SCHEDULED);
+    booking.setPaymentUpdatedAt(LocalDateTime.now(UTC));
+  }
+
+  @Scheduled(fixedDelayString = "${viewing.refund.scan-ms:60000}")
+  public void requestScheduledRefunds()
+  {
+    List<ViewingBooking> bookings = viewingBookingRepository.findByPaymentStatus(ViewingPaymentStatus.REFUND_SCHEDULED);
+    for (ViewingBooking booking : bookings)
+    {
+      try
+      {
+        Tenant tenant = tenantRepository.findByUserAccountId(booking.getRequesterUserAccountId())
+          .orElseThrow(() -> new ResourceNotFoundException("Tenant for viewing booking " + booking.getReference() + NOT_FOUND));
+        tantePayService.requestRefund(booking, tenant.getId(), REFUND_REASON);
+
+        booking.setPaymentStatus(ViewingPaymentStatus.REFUNDED);
+        booking.setPaymentUpdatedAt(LocalDateTime.now(UTC));
+        viewingBookingRepository.save(booking);
+      }
+      catch (PaymentServiceException | FeignException | DataAccessException | TransactionException exception)
+      {
+        log.error("Error requesting refund for viewing booking with ID {}: {}", booking.getId(), exception.getMessage(), exception);
+      }
+    }
   }
 
   private ViewingBooking findBooking(Long bookingId)

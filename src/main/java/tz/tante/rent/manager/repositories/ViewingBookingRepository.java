@@ -9,6 +9,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.stereotype.Repository;
 import tz.tante.rent.manager.enums.ViewingBookingStatus;
 import tz.tante.rent.manager.enums.ViewingOutcomeType;
+import tz.tante.rent.manager.enums.ViewingPaymentStatus;
 import tz.tante.rent.manager.models.entities.ViewingBooking;
 
 import java.time.LocalDateTime;
@@ -38,4 +39,6 @@ public interface ViewingBookingRepository extends JpaRepository<ViewingBooking, 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select b from ViewingBooking b where b.id = :id")
   Optional<ViewingBooking> findByIdForSettlement(@Param("id") Long id);
+
+  List<ViewingBooking> findByPaymentStatus(ViewingPaymentStatus viewingPaymentStatus);
 }

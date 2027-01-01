@@ -5,16 +5,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import tz.tante.rent.manager.clients.PaymentServiceClient;
 import tz.tante.rent.manager.enums.TanteService;
-import tz.tante.rent.manager.enums.ViewingPaymentStatus;
 import tz.tante.rent.manager.exceptions.TanteException;
 import tz.tante.rent.manager.models.dtos.ApiResponse;
 import tz.tante.rent.manager.models.dtos.requests.viewings.CreateGenericPaymentIntentDTO;
 import tz.tante.rent.manager.models.dtos.requests.viewings.VirtualAccountTransactionDTO;
 import tz.tante.rent.manager.models.dtos.responses.rentalprofiles.RentalProfileVirtualAccountDetailsDTO;
 import tz.tante.rent.manager.models.dtos.responses.viewings.PaymentIntentDetailsDTO;
-import tz.tante.rent.manager.models.entities.Tenant;
 import tz.tante.rent.manager.models.entities.ViewingBooking;
-import tz.tante.rent.manager.repositories.TenantRepository;
 
 @Slf4j
 @Service
@@ -22,7 +19,6 @@ import tz.tante.rent.manager.repositories.TenantRepository;
 public class TantePayService
 {
   private final PaymentServiceClient paymentServiceClient;
-  private final TenantRepository tenantRepository;
 
   public RentalProfileVirtualAccountDetailsDTO getRentalProfileVirtualAccount(Long rentalProfileId)
   {
@@ -54,19 +50,9 @@ public class TantePayService
     return virtualAccount;
   }
 
-  public void requestRefundIfPaid(ViewingBooking booking, Long tenantId, String reason)
+  public void requestRefund(ViewingBooking booking, Long tenantId, String reason)
   {
-    if (booking.getPaymentStatus() == ViewingPaymentStatus.PAID)
-    {
-      try
-      {
-        paymentServiceClient.requestRefund(booking.getReference(), tenantId, reason);
-      }
-      catch (Exception exception)
-      {
-        log.error("Could not request refund for booking {}: {}", booking.getReference(), exception.getMessage());
-      }
-    }
+    paymentServiceClient.requestRefund(booking.getReference(), tenantId, reason);
   }
 
   public PaymentIntentDetailsDTO generatePaymentIntent(ViewingBooking booking, String callbackUrl, Long paymentIntentExpiryMinutes)

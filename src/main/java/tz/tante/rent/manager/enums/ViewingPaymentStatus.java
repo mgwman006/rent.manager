@@ -6,5 +6,6 @@ public enum ViewingPaymentStatus {
   AWAITING_PAYMENT,
   PAID,
   FAILED,
+  REFUND_SCHEDULED,
   REFUNDED
 }
