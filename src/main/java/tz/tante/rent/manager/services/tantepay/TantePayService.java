@@ -12,7 +12,9 @@ import tz.tante.rent.manager.models.dtos.requests.viewings.CreateGenericPaymentI
 import tz.tante.rent.manager.models.dtos.requests.viewings.VirtualAccountTransactionDTO;
 import tz.tante.rent.manager.models.dtos.responses.rentalprofiles.RentalProfileVirtualAccountDetailsDTO;
 import tz.tante.rent.manager.models.dtos.responses.viewings.PaymentIntentDetailsDTO;
+import tz.tante.rent.manager.models.entities.Tenant;
 import tz.tante.rent.manager.models.entities.ViewingBooking;
+import tz.tante.rent.manager.repositories.TenantRepository;
 
 @Slf4j
 @Service
@@ -20,6 +22,7 @@ import tz.tante.rent.manager.models.entities.ViewingBooking;
 public class TantePayService
 {
   private final PaymentServiceClient paymentServiceClient;
+  private final TenantRepository tenantRepository;
 
   public RentalProfileVirtualAccountDetailsDTO getRentalProfileVirtualAccount(Long rentalProfileId)
   {
@@ -51,13 +54,13 @@ public class TantePayService
     return virtualAccount;
   }
 
-  public void requestRefundIfPaid(ViewingBooking booking, String reason)
+  public void requestRefundIfPaid(ViewingBooking booking, Long tenantId, String reason)
   {
     if (booking.getPaymentStatus() == ViewingPaymentStatus.PAID)
     {
       try
       {
-        paymentServiceClient.requestRefund(booking.getReference(), reason);
+        paymentServiceClient.requestRefund(booking.getReference(), tenantId, reason);
       }
       catch (Exception exception)
       {
